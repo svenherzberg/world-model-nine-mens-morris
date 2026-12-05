@@ -68,5 +68,5 @@ jobs:
           python -m morris_world_model train --epochs 2
           python -m morris_world_model plan --puzzles 5 --show 1
           python -m morris_world_model latent --games 20
-          python -m morris_world_model train-critic --games 50 --epochs 2
+          python -m morris_world_model train-critic --epochs 2
           python -m morris_world_model match --games 2
