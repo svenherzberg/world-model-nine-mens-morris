@@ -127,3 +127,34 @@ Much stronger against depth 1 and 2, but weaker against depth 3, the
 opponent never used for any choice. Main's networks draw 88 of 100
 games against it; the branch's lose 55, in short games (34 actions on
 average against 49).
+
+## 7. Quiescence helps against depth 1 and 2, hurts against depth 3
+
+Networks or quiescence? `experiments/depth3_ablation.sh` and
+`experiments/quiescence_matrix.sh` (runs `47543381086`,
+`47544377020`), lookahead 2, same seeds as above:
+
+| Networks | Quiescence | Depth 1 | Depth 2 | Depth 3 | Average |
+|----------|-----------:|--------:|--------:|--------:|--------:|
+| main     | 0          | 57%     | 17%     | 45%     | 40%     |
+| main     | 2          |         |         | 34%     |         |
+| branch   | 0          | 50%     | 26%     | 43%     | 40%     |
+| branch   | 1          | 87%     | 26%     | 24%     | 46%     |
+| branch   | 2          | 84%     | 29%     | 24%     | 46%     |
+
+* **The new networks alone** help against depth 2 (+9 points), not
+  against depth 1 or 3.
+* **Quiescence** is worth more than 30 points against depth 1, a few
+  against depth 2, and costs about 20 against depth 3, with both sets
+  of networks. Against depth 3 the model then trades its many draws
+  for losses in short games: following its own captures, it walks
+  into lines that an engine looking three moves ahead punishes, and
+  the threats that are not captures it cannot see.
+* **Choice:** quiescence 2, the best average over the three depths
+  (tied with 1, ahead against depth 2, the main benchmark). It is the
+  default of `play` and `match` on this branch now.
+
+How many distinct games such a match really contains is an open
+question: no random opening moves, so variety comes only from the
+engine breaking ties at random. Quiescence 1 and 2 produced exactly
+the same results against depth 3, which hints at few distinct games.

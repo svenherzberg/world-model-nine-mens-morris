@@ -368,7 +368,7 @@ def _add_player_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--quiescence",
         type=int,
-        default=0,
+        default=PlayConfig.quiescence_turns,
         help="turns of mills imagined beyond the lookahead, 0 = none",
     )
 

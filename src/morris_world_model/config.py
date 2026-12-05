@@ -123,6 +123,9 @@ class PlayConfig:
     port: int = 8000
     opponent: str = "model"  # or "random"
     lookahead_turns: int = 2  # own turn plus the opponent's reply
+    # Turns of mills imagined beyond the lookahead. 2 had the best
+    # average against alpha-beta depth 1-3 (stronger player note).
+    quiescence_turns: int = 2
     open_browser: bool = True
 
 
