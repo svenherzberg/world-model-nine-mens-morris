@@ -160,8 +160,23 @@ python -m morris_world_model play
 Opens a board in your browser (local server on port 8000, standard
 library only). Place, move and take stones by clicking; legal points
 are marked, mills highlighted, the opponent's last move is traced.
-Start a new game as White or Black. For now the opponent plays random
-legal moves; the world model as a player is next.
+Start a new game as White or Black.
+
+The opponent is the world model. It needs a critic first, a small
+network that learned from game outcomes who is likely to win:
+
+```bash
+python -m morris_world_model train-critic   # after train
+python -m morris_world_model play           # or --opponent random
+python -m morris_world_model match          # 100 games against random moves
+```
+
+To choose a move, the model imagines every legal move and every reply
+of yours, assumes you pick the reply that is worst for it, and judges
+the imagined positions with the critic: planning with a world model
+and a critic, as in LeCun's architecture, no reinforcement learning.
+The rules engine only referees (legal moves, whose turn, game over).
+Expect a weak player: the critic learned from random games.
 
 ## Live demo and fallback recording
 
@@ -204,7 +219,10 @@ src/morris_world_model/
 ├── render.py      # boards and moves as text
 ├── demo.py        # planning demo
 ├── recording.py   # records terminal sessions as asciicasts
-├── opponents.py   # computer opponents (random for now)
+├── opponents.py   # the opponent interface and random moves
+├── critic.py      # learns from game outcomes who is winning
+├── model_player.py  # the world model as a player: imagine, judge, choose
+├── match.py       # games between two computer players
 ├── session.py     # one game: human against an opponent
 ├── server.py      # local web server for the browser game
 ├── web/index.html # the board: SVG stones, clicks, animation
@@ -214,7 +232,8 @@ src/morris_world_model/
 ├── llm_baseline.py  # the same puzzles for an LLM: prompt, parsing, check
 ├── llm_client.py  # Anthropic API access
 ├── device.py      # CPU / CUDA / MPS selection
-└── cli.py         # command line: generate, train, plan, latent, llm, play
+└── cli.py         # command line: generate, train, train-critic, plan,
+                   #   latent, llm, match, play
 tests/             # rules, encoding, data, rendering, model, planner
 experiments/       # reproducible experiment scripts
 demo/              # the live demo of the talk

@@ -89,8 +89,17 @@ class LatentConfig:
 @dataclass(frozen=True)
 class PlayConfig:
     port: int = 8000
-    opponent: str = "random"  # "random" for now; the model follows
+    opponent: str = "model"  # or "random"
+    lookahead_turns: int = 2  # own turn plus the opponent's reply
     open_browser: bool = True
+
+
+@dataclass(frozen=True)
+class MatchConfig:
+    games: int = 100
+    lookahead_turns: int = 2
+    seed: int = 0
+    device: str = "auto"
 
 
 @dataclass(frozen=True)

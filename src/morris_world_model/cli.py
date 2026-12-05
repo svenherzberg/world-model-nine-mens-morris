@@ -8,6 +8,7 @@ Usage::
     python -m morris_world_model plan       # solve planning puzzles
     python -m morris_world_model latent     # inspect the latent space
     python -m morris_world_model llm        # same puzzles for an LLM
+    python -m morris_world_model match      # model against random moves
     python -m morris_world_model play       # play in the browser
 """
 
@@ -16,7 +17,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .config import (
@@ -28,12 +29,14 @@ from .config import (
     DataConfig,
     LatentConfig,
     LlmConfig,
+    MatchConfig,
     ModelConfig,
     PlanConfig,
     PlayConfig,
     TrainConfig,
 )
 from .data import generate_transitions, save_transitions
+from .opponents import Opponent, RandomOpponent
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_plan_command(commands)
     _add_latent_command(commands)
     _add_llm_command(commands)
+    _add_match_command(commands)
     _add_play_command(commands)
     return parser
 
@@ -64,6 +68,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "plan": _plan,
         "latent": _latent,
         "llm": _llm,
+        "match": _match,
         "play": _play,
     }
     handlers[args.command](args)
@@ -200,16 +205,43 @@ def _add_llm_command(commands: argparse._SubParsersAction) -> None:
     llm.add_argument("--seed", type=int, default=LlmConfig.seed)
 
 
+def _add_match_command(commands: argparse._SubParsersAction) -> None:
+    match = commands.add_parser(
+        "match", help="let the model play against random moves"
+    )
+    _add_player_arguments(match)
+    match.add_argument("--games", type=int, default=MatchConfig.games)
+    match.add_argument("--device", default=MatchConfig.device)
+    match.add_argument("--seed", type=int, default=MatchConfig.seed)
+
+
 def _add_play_command(commands: argparse._SubParsersAction) -> None:
     play = commands.add_parser("play", help="play in the browser")
     play.add_argument("--port", type=int, default=PlayConfig.port)
     play.add_argument(
-        "--opponent", choices=["random"], default=PlayConfig.opponent
+        "--opponent",
+        choices=["model", "random"],
+        default=PlayConfig.opponent,
     )
+    _add_player_arguments(play)
     play.add_argument(
         "--no-browser",
         action="store_true",
         help="do not open a browser window",
+    )
+
+
+def _add_player_arguments(parser: argparse.ArgumentParser) -> None:
+    """What the model needs to play: both networks and a lookahead."""
+    parser.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    parser.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
+    parser.add_argument(
+        "--lookahead",
+        type=int,
+        default=PlayConfig.lookahead_turns,
+        help="turns imagined ahead: own turn plus replies",
     )
 
 
@@ -309,11 +341,39 @@ def _llm(args: argparse.Namespace) -> None:
     run_llm_baseline(llm_config, client)
 
 
+def _match(args: argparse.Namespace) -> None:
+    from .device import resolve_device
+    from .match import run_match
+
+    make_model = _model_player_factory(args, resolve_device(args.device))
+    run_match(make_model(), RandomOpponent(seed=args.seed), args.games)
+
+
 def _play(args: argparse.Namespace) -> None:
-    from .opponents import RandomOpponent
     from .server import serve
 
-    serve(RandomOpponent, args.port, open_browser=not args.no_browser)
+    make_opponent: Callable[[], Opponent] = RandomOpponent
+    if args.opponent == "model":
+        make_opponent = _model_player_factory(args, "cpu")
+    serve(make_opponent, args.port, open_browser=not args.no_browser)
+
+
+def _model_player_factory(
+    args: argparse.Namespace, device: object
+) -> Callable[[], Opponent]:
+    """Load both networks once; every game gets a fresh player."""
+    _require_file(args.checkpoint, "trained model", "train")
+    _require_file(args.critic, "trained critic", "train-critic")
+
+    from .critic import load_critic
+    from .model import load_checkpoint
+    from .model_player import ModelOpponent
+
+    world_model = load_checkpoint(args.checkpoint, device)
+    critic = load_critic(args.critic, device)
+    return lambda: ModelOpponent(
+        world_model, critic, args.lookahead, device, seed=None
+    )
 
 
 def _require_file(path: Path, what: str, command: str) -> None:
