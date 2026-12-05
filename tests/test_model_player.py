@@ -176,3 +176,12 @@ def test_prefers_the_nearer_win() -> None:
         player = _judging_alike(0.5, seed)
         player.lookahead_turns = 3
         assert player.choose(state) == Action(ActionKind.MOVE, 2, 14)
+
+
+def test_the_oracle_judges_real_positions() -> None:
+    from morris_world_model.diagnostics import OracleLatentPlayer
+
+    torch.manual_seed(0)
+    oracle = OracleLatentPlayer(JEPAWorldModel(SMALL), Critic(8, 8), seed=0)
+    state = initial_state()
+    assert oracle.choose(state) in legal_actions(state)

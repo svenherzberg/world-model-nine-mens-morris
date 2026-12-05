@@ -258,6 +258,12 @@ def _add_match_command(commands: argparse._SubParsersAction) -> None:
         help="search depth of the alpha-beta opponent",
     )
     match.add_argument("--games", type=int, default=MatchConfig.games)
+    match.add_argument(
+        "--oracle-latents",
+        action="store_true",
+        help="diagnostic: judge the real positions instead of imagined "
+        "ones (not a legitimate player)",
+    )
     match.add_argument("--device", default=MatchConfig.device)
     match.add_argument("--seed", type=int, default=MatchConfig.seed)
 
@@ -438,7 +444,9 @@ def _match(args: argparse.Namespace) -> None:
     from .match import run_match
 
     device = resolve_device(args.device)
-    make_model = _model_player_factory(args, device, seed=args.seed)
+    make_model = _model_player_factory(
+        args, device, seed=args.seed, oracle=args.oracle_latents
+    )
     opponent: Opponent = RandomOpponent(seed=args.seed)
     if args.opponent == "alphabeta":
         opponent = AlphaBetaOpponent(args.depth, seed=args.seed)
@@ -455,12 +463,16 @@ def _play(args: argparse.Namespace) -> None:
 
 
 def _model_player_factory(
-    args: argparse.Namespace, device: object, seed: int | None = None
+    args: argparse.Namespace,
+    device: object,
+    seed: int | None = None,
+    oracle: bool = False,
 ) -> Callable[[], Opponent]:
     """Load both networks once; every game gets a fresh player.
 
     ``seed`` fixes how ties between equally good moves are broken, for
-    reproducible matches; ``None`` varies the play.
+    reproducible matches; ``None`` varies the play. ``oracle`` gives the
+    diagnostic player that judges real instead of imagined positions.
     """
     checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
     critic_path = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
@@ -468,12 +480,14 @@ def _model_player_factory(
     _require_file(critic_path, "trained critic", "train-critic")
 
     from .critic import load_critic
+    from .diagnostics import OracleLatentPlayer
     from .model import load_checkpoint
     from .model_player import ModelOpponent
 
     world_model = load_checkpoint(checkpoint, device)
     critic = load_critic(critic_path, device)
-    return lambda: ModelOpponent(
+    player = OracleLatentPlayer if oracle else ModelOpponent
+    return lambda: player(
         world_model, critic, args.lookahead, device, seed=seed
     )
 
