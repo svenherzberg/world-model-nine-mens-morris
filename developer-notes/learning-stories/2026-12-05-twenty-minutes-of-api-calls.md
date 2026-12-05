@@ -49,7 +49,7 @@ but it is a difference of cost, not of ability.
 
 Maybe the limitation shows up further ahead? Puzzles with 4, 6 and 8
 moves between start and goal. The LLM solved 98%, 98% and 92%, taking
-7 to 16 seconds and up to 4,000 words of reasoning per puzzle. The
+7 to 16 seconds and up to 4,000 tokens of reasoning per puzzle. The
 world model fell to 74% and 72%. Half of that was its own search
 giving up on the right path too early; with a wider search it reached
 92% and 84%, still behind, still fifty times faster.
