@@ -1,0 +1,35 @@
+# Developer notes
+
+What we learned while building this, in the order we learned it:
+decisions, surprises, failed ideas and open questions. These notes are
+raw material for the talk and a memory aid for later.
+
+## Conventions
+
+* One file per insight, named `YYYY-MM-DD-short-title.md`, so the files
+  sort by date.
+* Every note says what was observed, where it comes from (commit, CI
+  run, command) and what follows from it.
+* Numbers are copied from real runs, never estimated.
+* Notes are not rewritten when we learn more. A later note refers back
+  instead, so the path of discovery stays visible.
+
+Suggested structure:
+
+```
+# Title
+Context:       what we were doing
+Observation:   what happened, with numbers
+Interpretation: what we think it means
+Consequence:   what we changed or will change
+Open questions
+```
+
+## Index
+
+| Date       | Note |
+|------------|------|
+| 2026-12-05 | [Design decisions of the first version](2026-12-05-design-decisions.md) |
+| 2026-12-05 | [First training run: accuracy peaks, then drops](2026-12-05-first-training-run.md) |
+| 2026-12-05 | [The planner reorders moves](2026-12-05-planner-transpositions.md) |
+| 2026-12-05 | [Why the planner fails: the model, not the search](2026-12-05-planner-failures.md) |

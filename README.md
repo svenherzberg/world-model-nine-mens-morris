@@ -139,6 +139,9 @@ tests/             # rules, encoding, data, rendering, model, planner
 Every push runs linting, the tests and a full generate, train and plan
 run on GitHub Actions (`.github/workflows/ci.yml`).
 
+What we learned along the way, from design decisions to surprising
+results, is collected in [`developer-notes/`](developer-notes/).
+
 ## Roadmap
 
 - [x] Rules engine and random self-play data
