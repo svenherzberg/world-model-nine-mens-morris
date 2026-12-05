@@ -185,11 +185,12 @@ alpha-beta engine even, and loses to deeper search.
 
 ```bash
 python demo/talk_demo.py --pause            # step by step, Enter to go on
-python demo/talk_demo.py --skip-training    # use an already trained model
+python demo/talk_demo.py --train            # generate and train first
 ```
 
-The demo generates games, trains, solves puzzles with a search trace
-and prints the latent-space probes. In case the live demo fails on
+The demo solves puzzles with a search trace and prints the
+latent-space probes, with your own trained model or the pretrained one
+shipped with the package; `--train` generates games and trains first. In case the live demo fails on
 stage, a recording of the same session is in
 [docs/recordings/](docs/recordings/): `demo.cast` plays back with
 `asciinema play docs/recordings/demo.cast` (install with

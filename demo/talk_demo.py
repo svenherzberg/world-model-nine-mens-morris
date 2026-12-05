@@ -2,10 +2,13 @@
 
 Usage::
 
-    python demo/talk_demo.py                  # everything
+    python demo/talk_demo.py                  # with the trained model
     python demo/talk_demo.py --pause          # Enter before each step
-    python demo/talk_demo.py --skip-training  # reuse the checkpoint
+    python demo/talk_demo.py --train          # generate and train first
     python demo/talk_demo.py --record docs/recordings/demo.cast
+
+Without --train it uses your own checkpoints, or the pretrained model
+shipped with the package: nothing has to be trained on stage.
 
 With --record, the session is saved as an asciicast plus a text
 transcript: the fallback if the live demo fails on stage.
@@ -37,14 +40,14 @@ def main() -> None:
         "--pause", action="store_true", help="wait for Enter before each step"
     )
     parser.add_argument(
-        "--skip-training",
+        "--train",
         action="store_true",
-        help="only plan and inspect, reusing checkpoints/world_model.pt",
+        help="generate games and train first instead of using a model",
     )
     parser.add_argument("--record", type=Path, help="asciicast to write")
     args = parser.parse_args()
 
-    commands = SHOW if args.skip_training else PREPARE + SHOW
+    commands = PREPARE + SHOW if args.train else SHOW
     recorder = CastRecorder(title="World model for Nine Men's Morris")
     for command in commands:
         if args.pause:
