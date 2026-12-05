@@ -56,6 +56,7 @@ Open questions
 | 2026-12-05 | [The shipped model: what it is and how it plays](2026-12-05-shipped-model.md) |
 | 2026-12-05 | [Official draw rules, and why the model has to be told them](2026-12-05-official-draw-rules.md) |
 | 2026-12-05 | [How strong can the player get? (branch `stronger-player`)](2026-12-05-stronger-player.md) |
+| 2026-12-05 | [The browser demo: the model plays in the visitor's browser](2026-12-05-browser-demo.md) |
 
 ## Learning stories
 
