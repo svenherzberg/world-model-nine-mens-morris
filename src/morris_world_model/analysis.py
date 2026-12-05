@@ -166,6 +166,40 @@ def probe(
     )
 
 
+@dataclass(frozen=True)
+class OutcomeDirection:
+    """Held-out positions along the learned "White wins" direction."""
+
+    scores: np.ndarray  # (m,) projection of decided test positions
+    outcomes: np.ndarray  # (m,) how those games really ended
+
+
+def outcome_direction(
+    vectors: np.ndarray,
+    positions: Positions,
+    test_fraction: float = 0.2,
+    seed: int = 0,
+) -> OutcomeDirection:
+    """Project unseen games onto the direction that separates winners.
+
+    A linear regression on the training games maps every vector to +1
+    (White wins) or -1 (Black wins). Its weights define one direction in
+    latent space. The returned scores are for games it has not seen, so
+    a separation between the two groups is not fitted, but found.
+    Empty if the training games do not contain wins of both players.
+    """
+    is_test = _test_games(positions.game_ids, test_fraction, seed)
+    decided = positions.outcomes != Outcome.UNDECIDED
+    train, test = ~is_test & decided, is_test & decided
+    if len(np.unique(positions.outcomes[train])) < 2:
+        empty = np.empty(0)
+        return OutcomeDirection(scores=empty, outcomes=empty.astype(int))
+    target = np.where(positions.outcomes[train] == Outcome.WHITE_WINS, 1, -1)
+    weights = _ridge_fit(vectors[train], target.astype(float))
+    scores = _with_bias(vectors[test]) @ weights
+    return OutcomeDirection(scores=scores, outcomes=positions.outcomes[test])
+
+
 def _outcome(final_state: GameState) -> Outcome:
     result = winner(final_state)
     if result is Player.WHITE:

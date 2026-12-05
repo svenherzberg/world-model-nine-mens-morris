@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .analysis import Outcome, Phase, Positions
+from .analysis import Outcome, OutcomeDirection, Phase, Positions
 
 _PHASE_COLOURS = {
     Phase.PLACING: "#4C72B0",
@@ -24,16 +24,25 @@ def plot_latent_space(
     points: np.ndarray,
     variance_share: np.ndarray,
     positions: Positions,
+    direction: OutcomeDirection,
     path: Path,
     title: str,
 ) -> None:
-    """Three views of the same 2D projection, saved as an image."""
+    """Three views of the 2D PCA projection plus the "who wins" direction.
+
+    The PCA panels show the two directions of largest variance. The
+    fourth panel shows unseen games along the learned direction that
+    separates White's wins from Black's.
+    """
     import matplotlib
 
     matplotlib.use("Agg")  # no display needed
     import matplotlib.pyplot as plt
 
-    figure, axes = plt.subplots(1, 3, figsize=(16, 5), constrained_layout=True)
+    figure, grid = plt.subplots(
+        2, 2, figsize=(13, 10), constrained_layout=True
+    )
+    axes = grid.flatten()
     x, y = points[:, 0], points[:, 1]
     style = {"s": 6, "alpha": 0.6, "linewidths": 0}
 
@@ -70,11 +79,34 @@ def plot_latent_space(
     axes[2].set_title("How the game ended")
     axes[2].legend(markerscale=3)
 
-    for axis in axes:
+    for axis in axes[:3]:
         axis.set_xlabel(f"PC 1 ({100 * variance_share[0]:.0f}% of variance)")
         axis.set_ylabel(f"PC 2 ({100 * variance_share[1]:.0f}% of variance)")
+
+    _plot_outcome_direction(axes[3], direction)
     figure.suptitle(title)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=150)
     plt.close(figure)
+
+
+def _plot_outcome_direction(axis, direction: OutcomeDirection) -> None:
+    axis.set_title("Unseen games along the learned 'who wins' direction")
+    if len(direction.scores) == 0:
+        axis.text(0.5, 0.5, "not enough decided games", ha="center")
+        return
+    bins = np.linspace(direction.scores.min(), direction.scores.max(), 40)
+    for outcome in (Outcome.WHITE_WINS, Outcome.BLACK_WINS):
+        axis.hist(
+            direction.scores[direction.outcomes == outcome],
+            bins=bins,
+            density=True,
+            alpha=0.6,
+            color=_OUTCOME_COLOURS[outcome],
+            label=outcome.name.lower().replace("_", " "),
+        )
+    axis.axvline(0.0, color="black", linewidth=0.8)
+    axis.set_xlabel("score (positive: looks like a White win)")
+    axis.set_ylabel("density")
+    axis.legend()

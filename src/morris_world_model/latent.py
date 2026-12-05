@@ -8,7 +8,13 @@ from pathlib import Path
 
 import torch
 
-from .analysis import ProbeResults, collect_positions, pca_2d, probe
+from .analysis import (
+    ProbeResults,
+    collect_positions,
+    outcome_direction,
+    pca_2d,
+    probe,
+)
 from .config import LatentConfig
 from .device import resolve_device
 from .model import load_checkpoint
@@ -53,6 +59,7 @@ def run_latent_analysis(checkpoint_path: Path, config: LatentConfig) -> None:
             points,
             share,
             positions,
+            outcome_direction(latents, positions),
             config.figure,
             title="Latent space of the world model (PCA)",
         )

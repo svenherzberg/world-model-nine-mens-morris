@@ -12,6 +12,7 @@ from morris_world_model.analysis import (
     collect_positions,
     game_phase,
     material,
+    outcome_direction,
     pca_2d,
     probe,
 )
@@ -68,8 +69,9 @@ def test_plot_latent_space(tmp_path: Path) -> None:
         num_games=5, max_plies=60, max_positions=200, seed=1
     )
     points, share = pca_2d(positions.features)
+    direction = outcome_direction(positions.features, positions)
     path = tmp_path / "latent.png"
-    plot_latent_space(points, share, positions, path, title="test")
+    plot_latent_space(points, share, positions, direction, path, "test")
     assert path.stat().st_size > 0
 
 
@@ -80,3 +82,14 @@ def test_probe_without_two_classes_is_not_measured() -> None:
     # Games this short are never decided: no outcome to tell apart.
     results = probe(positions.features, positions)
     assert np.isnan(results.outcome_accuracy)
+
+
+def test_outcome_direction_separates_unseen_winners() -> None:
+    positions = collect_positions(
+        num_games=60, max_plies=200, max_positions=5000, seed=2
+    )
+    direction = outcome_direction(positions.features, positions)
+    white = direction.scores[direction.outcomes == Outcome.WHITE_WINS]
+    black = direction.scores[direction.outcomes == Outcome.BLACK_WINS]
+    assert len(white) > 0 and len(black) > 0
+    assert white.mean() > black.mean()
