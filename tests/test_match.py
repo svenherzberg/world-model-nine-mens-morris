@@ -32,7 +32,10 @@ def test_match_records_lengths_and_move_times() -> None:
     result = run_match(RandomOpponent(seed=0), RandomOpponent(seed=1), 4)
     assert len(result.game_lengths) == 4
     assert all(length > 0 for length in result.game_lengths)
-    assert len(result.move_seconds) >= sum(result.game_lengths) // 2 - 4
+    # Turns alternate, and a turn has one or two actions (a removal
+    # after a mill), so the player makes at least a quarter of them.
+    actions = sum(result.game_lengths)
+    assert actions // 4 - 4 <= len(result.move_seconds) <= actions
     assert all(seconds >= 0 for seconds in result.move_seconds)
 
 

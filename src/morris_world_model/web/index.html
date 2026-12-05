@@ -524,7 +524,7 @@ function describe() {
   } else if (game.draw) {
     setMessage("Draw.", game.drawReason === "repetition"
       ? "The same position came up for the third time."
-      : `No winner after ${game.maxPlies} actions.`);
+      : "Fifty moves in a row without a mill.");
   } else if (busy) {
     setMessage("The model is thinking…", "");
   } else if (game.mustRemove) {

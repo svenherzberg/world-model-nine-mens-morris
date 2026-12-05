@@ -11,7 +11,6 @@ import numpy as np
 from .data import play_steps
 from .game import Action, GameState, Player, initial_state, winner
 from .opponents import Opponent
-from .session import MAX_PLIES
 
 logger = logging.getLogger(__name__)
 
@@ -69,11 +68,9 @@ class _Timed:
         return action
 
 
-def play_game(
-    white: Opponent, black: Opponent, max_plies: int = MAX_PLIES
-) -> Player | None:
+def play_game(white: Opponent, black: Opponent) -> Player | None:
     """Play one game; the winner, or ``None`` for a draw."""
-    return _play(white, black, max_plies)[0]
+    return _play(white, black)[0]
 
 
 def run_match(player: Opponent, opponent: Opponent, games: int) -> MatchResult:
@@ -83,9 +80,9 @@ def run_match(player: Opponent, opponent: Opponent, games: int) -> MatchResult:
     for game in range(games):
         side = Player.WHITE if game % 2 == 0 else Player.BLACK
         if side is Player.WHITE:
-            outcome, length = _play(timed, opponent, MAX_PLIES)
+            outcome, length = _play(timed, opponent)
         else:
-            outcome, length = _play(opponent, timed, MAX_PLIES)
+            outcome, length = _play(opponent, timed)
         result.game_lengths.append(length)
         result.total.add(outcome, side)
         by_side = result.as_white if side is Player.WHITE else result.as_black
@@ -96,10 +93,9 @@ def run_match(player: Opponent, opponent: Opponent, games: int) -> MatchResult:
     return result
 
 
-def _play(
-    white: Opponent, black: Opponent, max_plies: int
-) -> tuple[Player | None, int]:
-    steps = play_steps(white, black, max_plies)
+def _play(white: Opponent, black: Opponent) -> tuple[Player | None, int]:
+    """Winner (``None``: draw) and length of a game played to the end."""
+    steps = play_steps(white, black)
     final = steps[-1][2] if steps else initial_state()
     return winner(final), len(steps)
 

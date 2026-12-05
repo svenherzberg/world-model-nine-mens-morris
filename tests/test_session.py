@@ -7,8 +7,8 @@ import pytest
 from conftest import make_state
 from morris_world_model.game import Action, ActionKind, GameState, Player
 from morris_world_model.opponents import RandomOpponent
+from morris_world_model.referee import TURNS_WITHOUT_MILL, Referee
 from morris_world_model.session import (
-    MAX_PLIES,
     GameSession,
     action_from_json,
     action_to_json,
@@ -54,7 +54,6 @@ def test_random_game_to_the_end() -> None:
     snapshot = session.snapshot()
     assert snapshot["winner"] is not None or snapshot["draw"]
     assert snapshot["legal"] == []
-    assert session.plies <= MAX_PLIES + 1
     json.dumps(snapshot)  # everything the browser gets is JSON
 
 
@@ -96,12 +95,13 @@ class _Shuffler:
         return Action(ActionKind.MOVE, target, origin)
 
 
+SHUFFLE_START = make_state(
+    white=[0, 1, 4, 13], black=[21, 22, 15, 17], to_move=Player.WHITE
+)
+
+
 def test_third_repetition_is_a_draw() -> None:
-    session = GameSession(_Shuffler(), Player.BLACK)
-    session.state = make_state(
-        white=[0, 1, 4, 13], black=[21, 22, 15, 17], to_move=Player.WHITE
-    )
-    session.seen[session.state] += 1
+    session = GameSession(_Shuffler(), Player.BLACK, Referee(SHUFFLE_START))
     session._let_opponent_play()
     # Black shuffles 22 <-> 23: the start position returns twice more.
     for origin, target in [(22, 23), (23, 22), (22, 23), (23, 22)]:
@@ -109,3 +109,13 @@ def test_third_repetition_is_a_draw() -> None:
         session.play(Action(ActionKind.MOVE, target, origin))
     snapshot = session.snapshot()
     assert snapshot["draw"] and snapshot["drawReason"] == "repetition"
+
+
+def test_fifty_moves_without_a_mill_are_a_draw() -> None:
+    referee = Referee(SHUFFLE_START)
+    referee.turns_without_mill = TURNS_WITHOUT_MILL - 1
+    session = GameSession(_Shuffler(), Player.BLACK, referee)
+    session._let_opponent_play()  # White's 100th turn without a mill
+    snapshot = session.snapshot()
+    assert snapshot["draw"] and snapshot["drawReason"] == "no-mill"
+    assert snapshot["legal"] == []

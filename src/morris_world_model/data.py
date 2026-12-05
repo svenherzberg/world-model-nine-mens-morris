@@ -9,7 +9,6 @@ outcome of each game is stored with it for the critic.
 from __future__ import annotations
 
 import logging
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
@@ -28,7 +27,7 @@ from .game import (
     winner,
 )
 from .opponents import Opponent
-from .referee import DRAW_REPETITIONS
+from .referee import Referee
 
 logger = logging.getLogger(__name__)
 
@@ -118,26 +117,24 @@ def play_random_game(rng: np.random.Generator, max_plies: int) -> list[Step]:
     return steps
 
 
-def play_steps(white: Opponent, black: Opponent, max_plies: int) -> list[Step]:
+def play_steps(
+    white: Opponent, black: Opponent, max_plies: int | None = None
+) -> list[Step]:
     """Play one game between two computer players, recording every step.
 
-    The game ends with a win, after ``max_plies`` actions, or as a draw
-    when a position comes up for the third time.
+    The referee ends the game with a win or a draw by the official
+    rules. ``max_plies`` cuts games short; that is only for training
+    data, real games are played to the end.
     """
-    state = initial_state()
-    seen = Counter([state])
+    referee = Referee()
     steps: list[Step] = []
-    for _ in range(max_plies):
-        if winner(state) is not None:
+    while not referee.is_over():
+        if max_plies is not None and len(steps) >= max_plies:
             break
+        state = referee.state
         player = white if state.to_move is Player.WHITE else black
         action = player.choose(state)
-        next_state = apply_action(state, action)
-        steps.append((state, action, next_state))
-        state = next_state
-        seen[state] += 1
-        if seen[state] >= DRAW_REPETITIONS:
-            break
+        steps.append((state, action, referee.play(action)))
     return steps
 
 

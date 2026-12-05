@@ -7,7 +7,6 @@ objects: ``{"kind": "move", "origin": 4, "target": 7}``.
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field
 
 from .game import (
@@ -16,49 +15,43 @@ from .game import (
     ActionKind,
     GameState,
     Player,
-    apply_action,
-    initial_state,
     legal_actions,
     winner,
 )
 from .opponents import Opponent
-from .referee import DRAW_REPETITIONS
-
-MAX_PLIES = 300  # after this many actions the game counts as a draw
+from .referee import DrawReason, Referee
 
 
 @dataclass
 class GameSession:
     opponent: Opponent
     human: Player
-    state: GameState = field(default_factory=initial_state)
-    plies: int = 0
+    # The position, and what it takes to call draws.
+    referee: Referee = field(default_factory=Referee)
     # The opponent's actions of its last turn, for highlighting.
     last_actions: list[Action] = field(default_factory=list)
     # Every action of the game with the player who made it.
     history: list[tuple[Player, Action]] = field(default_factory=list)
-    # How often each position has come up, for draws by repetition.
-    seen: Counter[GameState] = field(default_factory=Counter)
 
     @classmethod
     def start(cls, opponent: Opponent, human: Player) -> GameSession:
         session = cls(opponent=opponent, human=human)
-        session.seen[session.state] += 1
         session._let_opponent_play()
         return session
 
-    def is_over(self) -> bool:
-        return winner(self.state) is not None or self.draw_reason() is not None
+    @property
+    def state(self) -> GameState:
+        return self.referee.state
 
-    def draw_reason(self) -> str | None:
-        """``repetition`` or ``limit`` if the game ended in a draw."""
-        if winner(self.state) is not None:
-            return None
-        if self.seen[self.state] >= DRAW_REPETITIONS:
-            return "repetition"
-        if self.plies >= MAX_PLIES:
-            return "limit"
-        return None
+    @property
+    def plies(self) -> int:
+        return len(self.history)
+
+    def is_over(self) -> bool:
+        return self.referee.is_over()
+
+    def draw_reason(self) -> DrawReason | None:
+        return self.referee.draw_reason()
 
     def play(self, action: Action) -> None:
         """Apply the human's action, then let the opponent answer."""
@@ -76,6 +69,7 @@ class GameSession:
         """Everything the browser needs to draw the game."""
         state = self.state
         result = winner(state)
+        reason = self.draw_reason()
         human_to_move = state.to_move is self.human and not self.is_over()
         return {
             "board": list(state.board),
@@ -99,10 +93,9 @@ class GameSession:
             ],
             "mills": _mills(state),
             "plies": self.plies,
-            "maxPlies": MAX_PLIES,
             "winner": None if result is None else _name(result),
-            "draw": self.draw_reason() is not None,
-            "drawReason": self.draw_reason(),
+            "draw": reason is not None,
+            "drawReason": None if reason is None else reason.value,
         }
 
     def _let_opponent_play(self) -> None:
@@ -118,9 +111,7 @@ class GameSession:
 
     def _apply(self, action: Action) -> None:
         self.history.append((self.state.to_move, action))
-        self.state = apply_action(self.state, action)
-        self.seen[self.state] += 1
-        self.plies += 1
+        self.referee.play(action)
 
 
 def action_to_json(action: Action) -> dict:
