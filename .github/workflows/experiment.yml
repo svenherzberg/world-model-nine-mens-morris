@@ -27,6 +27,16 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[viz,llm]"
 
+      # Random and teacher games depend only on the code that plays
+      # them; the teacher games alone take half an hour to generate.
+      - name: Reuse generated games
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/transitions.npz
+            data/teacher.npz
+          key: games-${{ hashFiles('src/morris_world_model/game.py', 'src/morris_world_model/referee.py', 'src/morris_world_model/engine.py', 'src/morris_world_model/teacher.py', 'src/morris_world_model/data.py', 'src/morris_world_model/opponents.py', 'src/morris_world_model/config.py', 'src/morris_world_model/encoding.py') }}
+
       - name: Run experiment
         env:
           SCRIPT: ${{ inputs.script }}
@@ -36,6 +46,7 @@ jobs:
           case "$SCRIPT" in
             */* | .*) echo "script must be a file name in experiments/"; exit 1 ;;
           esac
+          echo "CPUs: $(nproc)"
           bash "experiments/$SCRIPT"
 
       - name: Upload results

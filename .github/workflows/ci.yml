@@ -46,6 +46,9 @@ jobs:
   # Apple Silicon, like most laptops at the conference. Kept small:
   # macOS minutes count ten times for private repositories.
   macos:
+    # macOS minutes cost ten times as much: only for main and pull
+    # requests, not for every push to an experiment branch.
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
