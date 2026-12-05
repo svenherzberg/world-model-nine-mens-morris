@@ -1,12 +1,13 @@
-# LLM baseline: design (not run yet)
+# LLM baseline: design
+
+*Results: [the LLM solves the puzzles too](2026-12-05-llm-baseline-results.md).*
 
 **Context:** the talk opens with the claim that an LLM produces text
 that looks like a plan but cannot check whether it works. To back this
 with numbers instead of a single example, the LLM gets exactly the
 world model's puzzles (`a795eaf`).
 
-**Status:** built and tested with a stand-in client, not run against a
-real LLM yet. Decision: run it once the rest of the project is stable,
+**Status:** run on 5 December 2026, see the results note. Decision: run it once the rest of the project is stable,
 so the comparison does not have to be repeated after later changes.
 
 ## Design decisions
