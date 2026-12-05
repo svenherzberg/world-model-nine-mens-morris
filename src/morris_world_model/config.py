@@ -8,6 +8,7 @@ from pathlib import Path
 from .encoding import NUM_ACTIONS, STATE_DIM
 
 DEFAULT_DATA_PATH = Path("data/transitions.npz")
+DEFAULT_TEACHER_PATH = Path("data/teacher.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
 DEFAULT_CRITIC_PATH = Path("checkpoints/critic.pt")
 DEFAULT_FIGURE_PATH = Path("figures/latent_space.png")
@@ -19,6 +20,18 @@ class DataConfig:
     num_games: int = 1000
     max_plies: int = 200  # longer games are cut off (counted as draws)
     seed: int = 0
+
+
+@dataclass(frozen=True)
+class TeacherConfig:
+    """Games of the alpha-beta engine against itself."""
+
+    num_games: int = 2000
+    depth: int = 2  # search depth of both engines
+    epsilon: float = 0.2  # share of random moves, for varied games
+    max_plies: int = 200
+    seed: int = 0
+    processes: int = 0  # 0: one per CPU core
 
 
 @dataclass(frozen=True)
