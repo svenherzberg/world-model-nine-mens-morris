@@ -13,7 +13,7 @@ from .data import load_transitions, split_by_game
 from .device import resolve_device
 from .evaluation import successor_accuracy, validation_metrics
 from .losses import prediction_loss, variance_penalty
-from .model import JEPAWorldModel, save_checkpoint
+from .model import JEPAWorldModel, load_checkpoint, save_checkpoint
 from .tensors import TransitionTensors
 
 logger = logging.getLogger(__name__)
@@ -54,6 +54,10 @@ def train(
     )
     generator = torch.Generator().manual_seed(train_config.seed)
 
+    # Later epochs are not always better (see developer-notes), so the
+    # checkpoint always holds the epoch with the best successor accuracy.
+    best_accuracy = -1.0
+    best_epoch = 0
     for epoch in range(1, train_config.epochs + 1):
         train_loss = _train_epoch(
             model, optimizer, train_tensors, train_config, generator
@@ -62,21 +66,32 @@ def train(
             model, val_tensors, train_config.batch_size
         )
         accuracy = successor_accuracy(model, eval_positions, device)
+
+        is_best = accuracy > best_accuracy
+        if is_best:
+            best_accuracy, best_epoch = accuracy, epoch
+            save_checkpoint(model, checkpoint_path)
+
         logger.info(
             "epoch %3d | train loss %.4f | val loss %.4f | "
-            "latent std %.3f | successor acc %5.1f%%",
+            "latent std %.3f | successor acc %5.1f%%%s",
             epoch,
             train_loss,
             metrics["val_loss"],
             metrics["latent_std"],
             100 * accuracy,
+            "  * best" if is_best else "",
         )
         if metrics["latent_std"] < COLLAPSE_STD:
             logger.warning("Latents are collapsing. Try --variance-weight 1.0")
 
-    save_checkpoint(model, checkpoint_path)
-    logger.info("saved model to %s", checkpoint_path)
-    return model
+    logger.info(
+        "saved epoch %d (successor acc %.1f%%) to %s",
+        best_epoch,
+        100 * best_accuracy,
+        checkpoint_path,
+    )
+    return load_checkpoint(checkpoint_path, device)
 
 
 def _train_epoch(
