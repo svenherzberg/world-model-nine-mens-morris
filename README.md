@@ -262,9 +262,12 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Search trace: how the planner ranks candidate sequences
 - [x] Latent space: linear probes and figure
 - [x] Live demo with a recorded fallback; CI on Linux and macOS
-- [x] Browser game with a random opponent
-- [ ] The world model as a player (critic + lookahead), see
-      [developer-notes](developer-notes/2026-12-05-playing-to-win.md)
+- [x] Browser game
+- [x] The world model as a player: critic + lookahead, 100 of 100 games
+      won against random moves
+      ([notes](developer-notes/2026-12-05-world-model-as-player.md))
+- [ ] Learn from games against people (step 2)
+- [ ] Alpha-beta engine as teacher and benchmark (step 3)
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
 
