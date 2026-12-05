@@ -108,6 +108,8 @@ class PlayConfig:
 class MatchConfig:
     games: int = 100
     lookahead_turns: int = 2
+    opponent: str = "random"  # or "alphabeta"
+    depth: int = 2  # search depth of the alpha-beta opponent
     seed: int = 0
     device: str = "auto"
 

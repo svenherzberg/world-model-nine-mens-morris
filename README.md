@@ -169,6 +169,7 @@ network that learned from game outcomes who is likely to win:
 python -m morris_world_model train-critic   # after train
 python -m morris_world_model play           # or --opponent random
 python -m morris_world_model match          # 100 games against random moves
+python -m morris_world_model match --opponent alphabeta --depth 2
 ```
 
 To choose a move, the model imagines every legal move and every reply

@@ -236,9 +236,20 @@ def _add_llm_command(commands: argparse._SubParsersAction) -> None:
 
 def _add_match_command(commands: argparse._SubParsersAction) -> None:
     match = commands.add_parser(
-        "match", help="let the model play against random moves"
+        "match", help="let the model play a series of games"
     )
     _add_player_arguments(match)
+    match.add_argument(
+        "--opponent",
+        choices=["random", "alphabeta"],
+        default=MatchConfig.opponent,
+    )
+    match.add_argument(
+        "--depth",
+        type=int,
+        default=MatchConfig.depth,
+        help="search depth of the alpha-beta opponent",
+    )
     match.add_argument("--games", type=int, default=MatchConfig.games)
     match.add_argument("--device", default=MatchConfig.device)
     match.add_argument("--seed", type=int, default=MatchConfig.seed)
@@ -409,10 +420,15 @@ def _llm(args: argparse.Namespace) -> None:
 
 def _match(args: argparse.Namespace) -> None:
     from .device import resolve_device
+    from .engine import AlphaBetaOpponent
     from .match import run_match
 
-    make_model = _model_player_factory(args, resolve_device(args.device))
-    run_match(make_model(), RandomOpponent(seed=args.seed), args.games)
+    device = resolve_device(args.device)
+    make_model = _model_player_factory(args, device, seed=args.seed)
+    opponent: Opponent = RandomOpponent(seed=args.seed)
+    if args.opponent == "alphabeta":
+        opponent = AlphaBetaOpponent(args.depth, seed=args.seed)
+    run_match(make_model(), opponent, args.games)
 
 
 def _play(args: argparse.Namespace) -> None:
@@ -425,9 +441,13 @@ def _play(args: argparse.Namespace) -> None:
 
 
 def _model_player_factory(
-    args: argparse.Namespace, device: object
+    args: argparse.Namespace, device: object, seed: int | None = None
 ) -> Callable[[], Opponent]:
-    """Load both networks once; every game gets a fresh player."""
+    """Load both networks once; every game gets a fresh player.
+
+    ``seed`` fixes how ties between equally good moves are broken, for
+    reproducible matches; ``None`` varies the play.
+    """
     _require_file(args.checkpoint, "trained model", "train")
     _require_file(args.critic, "trained critic", "train-critic")
 
@@ -438,7 +458,7 @@ def _model_player_factory(
     world_model = load_checkpoint(args.checkpoint, device)
     critic = load_critic(args.critic, device)
     return lambda: ModelOpponent(
-        world_model, critic, args.lookahead, device, seed=None
+        world_model, critic, args.lookahead, device, seed=seed
     )
 
 
