@@ -14,7 +14,7 @@ from .device import resolve_device
 from .evaluation import successor_accuracy, validation_metrics
 from .losses import prediction_loss, variance_penalty
 from .model import JEPAWorldModel, load_checkpoint, save_checkpoint
-from .tensors import TransitionTensors
+from .tensors import RolloutTensors, TransitionTensors
 
 logger = logging.getLogger(__name__)
 
@@ -35,12 +35,16 @@ def train(
         transitions, train_config.val_fraction, train_config.seed
     )
     logger.info(
-        "%d training and %d validation transitions, device: %s",
+        "%d training and %d validation transitions, "
+        "%d-step rollouts, device: %s",
         len(train_data),
         len(val_data),
+        train_config.rollout_steps,
         device,
     )
-    train_tensors = TransitionTensors.from_transitions(train_data, device)
+    train_tensors = RolloutTensors.from_transitions(
+        train_data, train_config.rollout_steps, device
+    )
     val_tensors = TransitionTensors.from_transitions(val_data, device)
     eval_positions = _sample_positions(
         val_data.states, train_config.eval_states, train_config.seed
@@ -97,17 +101,25 @@ def train(
 def _train_epoch(
     model: JEPAWorldModel,
     optimizer: torch.optim.Optimizer,
-    data: TransitionTensors,
+    data: RolloutTensors,
     config: TrainConfig,
     generator: torch.Generator,
 ) -> float:
+    """One pass over all rollout windows.
+
+    The predictor imagines ``rollout_steps`` moves ahead, each from its
+    own previous prediction, and every step is compared with the target
+    encoder's latent of the real position. With one step this is plain
+    single-step JEPA training.
+    """
     model.train()
     total_loss = 0.0
     batches = data.minibatches(
         config.batch_size, shuffle=True, generator=generator
     )
-    for states, actions, next_states in batches:
-        latents, predicted, targets = model(states, actions, next_states)
+    for batch in batches:
+        latents, predicted = model.rollout(batch.states, batch.actions)
+        targets = model.encode_target(batch.next_states)
         loss = prediction_loss(predicted, targets)
         if config.variance_weight > 0:
             loss = loss + config.variance_weight * variance_penalty(latents)
@@ -117,7 +129,7 @@ def _train_epoch(
         optimizer.step()
         model.update_target_encoder()
 
-        total_loss += loss.item() * len(actions)
+        total_loss += loss.item() * len(batch.actions)
     return total_loss / len(data)
 
 

@@ -1,0 +1,37 @@
+name: Experiment
+
+# Runs a script from experiments/ on demand, e.g.
+#   gh workflow run experiment.yml -f script=rollout_steps.sh
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Script in experiments/ to run"
+        required: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+
+      - name: Run experiment
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          case "$SCRIPT" in
+            */* | .*) echo "script must be a file name in experiments/"; exit 1 ;;
+          esac
+          bash "experiments/$SCRIPT"

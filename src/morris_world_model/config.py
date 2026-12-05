@@ -31,6 +31,9 @@ class ModelConfig:
 @dataclass(frozen=True)
 class TrainConfig:
     epochs: int = 20
+    # Moves the predictor imagines ahead during training, each from its
+    # own previous prediction, as in planning. 1 = single-step JEPA.
+    rollout_steps: int = 3
     batch_size: int = 512
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4

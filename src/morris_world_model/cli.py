@@ -66,6 +66,12 @@ def _add_train_command(commands: argparse._SubParsersAction) -> None:
     )
     train.add_argument("--epochs", type=int, default=TrainConfig.epochs)
     train.add_argument(
+        "--rollout-steps",
+        type=int,
+        default=TrainConfig.rollout_steps,
+        help="moves imagined ahead per training example, 1 = single step",
+    )
+    train.add_argument(
         "--batch-size", type=int, default=TrainConfig.batch_size
     )
     train.add_argument("--lr", type=float, default=TrainConfig.learning_rate)
@@ -118,6 +124,7 @@ def _train(args: argparse.Namespace) -> None:
 
     train_config = TrainConfig(
         epochs=args.epochs,
+        rollout_steps=args.rollout_steps,
         batch_size=args.batch_size,
         learning_rate=args.lr,
         variance_weight=args.variance_weight,

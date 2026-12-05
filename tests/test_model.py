@@ -21,7 +21,10 @@ from morris_world_model.model import (  # noqa: E402
     JEPAWorldModel,
     load_checkpoint,
 )
-from morris_world_model.tensors import TransitionTensors  # noqa: E402
+from morris_world_model.tensors import (  # noqa: E402
+    RolloutTensors,
+    TransitionTensors,
+)
 from morris_world_model.train import train  # noqa: E402
 
 SMALL = ModelConfig(latent_dim=8, hidden_dim=16, action_dim=4)
@@ -68,10 +71,38 @@ def test_training_end_to_end(tmp_path: Path) -> None:
     save_transitions(
         generate_transitions(num_games=10, max_plies=40), data_path
     )
-    config = TrainConfig(epochs=1, batch_size=64, eval_states=5, device="cpu")
+    config = TrainConfig(
+        epochs=1, rollout_steps=2, batch_size=64, eval_states=5, device="cpu"
+    )
 
     model = train(data_path, checkpoint_path, SMALL, config)
     loaded = load_checkpoint(checkpoint_path).state_dict()
 
     for name, value in model.state_dict().items():
         assert torch.equal(value, loaded[name])
+
+
+def test_rollout_batches_and_predictions() -> None:
+    data = generate_transitions(num_games=3, max_plies=30)
+    rollouts = RolloutTensors.from_transitions(
+        data, steps=3, device=torch.device("cpu")
+    )
+    batch = next(rollouts.minibatches(batch_size=8))
+    assert batch.states.shape == (8, data.states.shape[1])
+    assert batch.actions.shape == (8, 3)
+    assert batch.next_states.shape == (8, 3, data.states.shape[1])
+
+    model = JEPAWorldModel(SMALL)
+    latents, predicted = model.rollout(batch.states, batch.actions)
+    targets = model.encode_target(batch.next_states)
+    assert latents.shape == (8, SMALL.latent_dim)
+    assert predicted.shape == targets.shape == (8, 3, SMALL.latent_dim)
+
+
+def test_one_step_rollout_matches_single_step_prediction() -> None:
+    data = generate_transitions(num_games=2, max_plies=20)
+    tensors = TransitionTensors.from_transitions(data, torch.device("cpu"))
+    model = JEPAWorldModel(SMALL)
+    _, single, _ = model(tensors.states, tensors.actions, tensors.next_states)
+    _, rolled = model.rollout(tensors.states, tensors.actions[:, None])
+    assert torch.allclose(rolled[:, 0], single)

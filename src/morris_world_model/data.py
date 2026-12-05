@@ -91,6 +91,21 @@ def generate_transitions(
     )
 
 
+def rollout_starts(game_ids: np.ndarray, steps: int) -> np.ndarray:
+    """Rows where ``steps`` consecutive transitions of one game begin.
+
+    Relies on the rows of each game being stored together and in the
+    order they were played, as :func:`generate_transitions` does and
+    :meth:`Transitions.subset` keeps.
+    """
+    last_start = len(game_ids) - steps
+    if last_start < 0:
+        return np.empty(0, dtype=np.int64)
+    first = np.arange(last_start + 1)
+    same_game = game_ids[first] == game_ids[first + steps - 1]
+    return first[same_game]
+
+
 def split_by_game(
     transitions: Transitions, val_fraction: float, seed: int = 0
 ) -> tuple[Transitions, Transitions]:

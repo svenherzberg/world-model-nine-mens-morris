@@ -99,6 +99,23 @@ class JEPAWorldModel(nn.Module):
             targets = self.target_encoder(next_states)
         return latents, predicted, targets
 
+    def rollout(
+        self, states: torch.Tensor, actions: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Imagine several steps ahead, each from the previous prediction.
+
+        ``actions`` has shape (batch, steps). Returns the latents of the
+        start positions and the predictions, shape (batch, steps, dim).
+        This is exactly how the planner uses the predictor.
+        """
+        latents = self.encoder(states)
+        current = latents
+        predictions = []
+        for step in range(actions.shape[1]):
+            current = self.predictor(current, actions[:, step])
+            predictions.append(current)
+        return latents, torch.stack(predictions, dim=1)
+
     @torch.no_grad()
     def predict_next(
         self, states: torch.Tensor, actions: torch.Tensor

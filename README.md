@@ -61,6 +61,10 @@ loss      = || predicted - target ||^2
 * **Target encoder:** a slowly moving average (EMA) of the encoder. It
   is not trained by gradient descent and provides stable targets,
   which keeps the latents from collapsing without needing a decoder.
+* **Multi-step training:** by default the predictor imagines three
+  moves ahead, each from its own previous prediction, and every step
+  is compared with the real position. That is how the planner uses it.
+  `--rollout-steps 1` gives plain single-step training.
 
 ### Planning
 
@@ -134,6 +138,14 @@ src/morris_world_model/
 ├── device.py      # CPU / CUDA / MPS selection
 └── cli.py         # command line: generate, train, plan
 tests/             # rules, encoding, data, rendering, model, planner
+experiments/       # reproducible experiment scripts
+developer-notes/   # what we learned along the way
+```
+
+Experiments run on GitHub Actions on demand:
+
+```bash
+gh workflow run experiment.yml -f script=rollout_steps.sh
 ```
 
 Every push runs linting, the tests and a full generate, train and plan
