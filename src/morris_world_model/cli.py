@@ -38,6 +38,7 @@ from .config import (
     ModelConfig,
     PlanConfig,
     PlayConfig,
+    SparringConfig,
     TeacherConfig,
     TrainConfig,
 )
@@ -55,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     _add_generate_command(commands)
     _add_teacher_command(commands)
+    _add_sparring_command(commands)
     _add_train_command(commands)
     _add_train_critic_command(commands)
     _add_plan_command(commands)
@@ -71,6 +73,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     handlers = {
         "generate": _generate,
         "teacher": _teacher,
+        "sparring": _sparring,
         "train": _train,
         "train-critic": _train_critic,
         "plan": _plan,
@@ -120,6 +123,40 @@ def _add_teacher_command(commands: argparse._SubParsersAction) -> None:
     )
     teacher.add_argument("--seed", type=int, default=TeacherConfig.seed)
     teacher.add_argument("--out", type=Path, default=DEFAULT_TEACHER_PATH)
+
+
+def _add_sparring_command(commands: argparse._SubParsersAction) -> None:
+    sparring = commands.add_parser(
+        "sparring",
+        help="record games of the model, to train its critic on",
+    )
+    _add_player_arguments(sparring)
+    sparring.add_argument(
+        "--opponent",
+        choices=["alphabeta", "model"],
+        default=SparringConfig.opponent,
+    )
+    sparring.add_argument(
+        "--depth",
+        type=int,
+        default=SparringConfig.depth,
+        help="search depth of the alpha-beta opponent",
+    )
+    sparring.add_argument("--games", type=int, default=SparringConfig.games)
+    sparring.add_argument(
+        "--opening-moves",
+        type=int,
+        default=SparringConfig.opening_moves,
+        help="random actions per side at the start, for variety",
+    )
+    sparring.add_argument(
+        "--processes",
+        type=int,
+        default=SparringConfig.processes,
+        help="parallel processes, 0 = one per CPU core",
+    )
+    sparring.add_argument("--seed", type=int, default=SparringConfig.seed)
+    sparring.add_argument("--out", type=Path, required=True)
 
 
 def _add_train_command(commands: argparse._SubParsersAction) -> None:
@@ -351,6 +388,38 @@ def _teacher(args: argparse.Namespace) -> None:
         config.num_games,
         len(decided),
         args.out,
+    )
+
+
+def _sparring(args: argparse.Namespace) -> None:
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
+
+    from .sparring import generate_sparring_games
+
+    config = SparringConfig(
+        games=args.games,
+        opponent=args.opponent,
+        depth=args.depth,
+        lookahead=args.lookahead,
+        opening_moves=args.opening_moves,
+        seed=args.seed,
+        processes=args.processes,
+    )
+    transitions = generate_sparring_games(checkpoint, critic, config)
+    save_transitions(transitions, args.out)
+    outcomes = transitions.outcomes[
+        np.append(transitions.game_ids[1:] != transitions.game_ids[:-1], True)
+    ]
+    logger.info(
+        "saved %d games to %s: White won %d, Black %d, no winner %d",
+        config.games,
+        args.out,
+        (outcomes == Outcome.WHITE_WINS).sum(),
+        (outcomes == Outcome.BLACK_WINS).sum(),
+        (outcomes == Outcome.UNDECIDED).sum(),
     )
 
 

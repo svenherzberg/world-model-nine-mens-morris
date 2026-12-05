@@ -39,6 +39,19 @@ class TeacherConfig:
 
 
 @dataclass(frozen=True)
+class SparringConfig:
+    """Games of the model player, to learn from their results."""
+
+    games: int = 2000
+    opponent: str = "alphabeta"  # or "model": the model against itself
+    depth: int = 2  # of the alpha-beta opponent
+    lookahead: int = 2  # turns the model looks ahead
+    opening_moves: int = 4  # random actions per side at the start
+    seed: int = 0
+    processes: int = 0  # 0: one per CPU core
+
+
+@dataclass(frozen=True)
 class ModelConfig:
     state_dim: int = STATE_DIM
     num_actions: int = NUM_ACTIONS
