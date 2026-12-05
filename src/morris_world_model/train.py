@@ -10,6 +10,7 @@ import torch
 
 from .config import ModelConfig, TrainConfig
 from .data import load_transitions, split_by_game
+from .device import resolve_device
 from .evaluation import successor_accuracy, validation_metrics
 from .losses import prediction_loss, variance_penalty
 from .model import JEPAWorldModel, save_checkpoint
@@ -18,17 +19,6 @@ from .tensors import TransitionTensors
 logger = logging.getLogger(__name__)
 
 COLLAPSE_STD = 1e-2  # warn if the latents spread less than this
-
-
-def resolve_device(name: str) -> torch.device:
-    """``auto`` picks CUDA if available, otherwise the CPU.
-
-    The model is small enough that the CPU is usually as fast as Apple's
-    MPS backend; pass ``mps`` explicitly to try it.
-    """
-    if name == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    return torch.device(name)
 
 
 def train(

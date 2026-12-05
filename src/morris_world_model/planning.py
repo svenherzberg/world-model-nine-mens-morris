@@ -1,0 +1,138 @@
+"""Planning in latent space.
+
+Given a start and a goal position, the planner searches for the move
+sequence whose *imagined* outcome is closest to the goal:
+
+    latent    = encoder(start)
+    latent    = predictor(latent, move)   # once per move
+    cost      = || latent - target_encoder(goal) ||
+
+The rules engine is only asked which moves are legal. Where a move
+leads is never looked up: it is imagined by the world model.
+
+Both players' moves are planned. The planner answers "how do I get from
+this position to that one?", not "how do I beat an opponent?".
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+import torch
+
+from .encoding import action_to_id, encode_state
+from .game import Action, GameState, apply_action, legal_actions, winner
+from .model import JEPAWorldModel
+
+
+@dataclass(frozen=True)
+class Plan:
+    actions: tuple[Action, ...]
+    distance: float  # imagined latent distance to the goal
+
+
+@dataclass(frozen=True)
+class _Node:
+    state: GameState  # follows along only to list the legal moves
+    latent: torch.Tensor  # imagined, never re-encoded from ``state``
+    actions: tuple[Action, ...]
+
+
+class BeamSearchPlanner:
+    """Breadth-first search that keeps the ``beam_width`` best nodes.
+
+    At every depth, all legal moves of all kept nodes are imagined in
+    one batch, and the nodes closest to the goal are kept. The best
+    node over all depths wins.
+    """
+
+    def __init__(
+        self,
+        model: JEPAWorldModel,
+        beam_width: int,
+        device: torch.device | str,
+    ):
+        self.model = model.eval()
+        self.beam_width = beam_width
+        self.device = device
+
+    @torch.no_grad()
+    def plan(self, start: GameState, goal: GameState, horizon: int) -> Plan:
+        goal_latent = self.model.encode_target(self._features(goal))[0]
+        root_latent = self.model.encoder(self._features(start))[0]
+
+        beam = [_Node(start, root_latent, ())]
+        best = Plan((), _distance(root_latent, goal_latent))
+        for _ in range(horizon):
+            candidates = [
+                (node, action)
+                for node in beam
+                if winner(node.state) is None
+                for action in legal_actions(node.state)
+            ]
+            if not candidates:
+                break
+
+            predicted = self._imagine_step(candidates)
+            distances = torch.linalg.vector_norm(
+                predicted - goal_latent, dim=1
+            )
+            keep = torch.argsort(distances)[: self.beam_width].tolist()
+
+            beam = []
+            for index in keep:
+                node, action = candidates[index]
+                beam.append(
+                    _Node(
+                        state=apply_action(node.state, action),
+                        latent=predicted[index],
+                        actions=(*node.actions, action),
+                    )
+                )
+
+            closest = float(distances[keep[0]])
+            if closest < best.distance:
+                best = Plan(beam[0].actions, closest)
+        return best
+
+    @torch.no_grad()
+    def imagined_distance(
+        self, start: GameState, actions: Iterable[Action], goal: GameState
+    ) -> float:
+        """Imagined distance to the goal after a given move sequence.
+
+        Applied to a known solution, this shows how well the model
+        imagines it. A small value for a wrong plan and a large value
+        for the right one point to a modelling error.
+        """
+        latent = self.model.encoder(self._features(start))
+        for action in actions:
+            action_id = torch.tensor(
+                [action_to_id(action)], device=self.device
+            )
+            latent = self.model.predictor(latent, action_id)
+        goal_latent = self.model.encode_target(self._features(goal))
+        return _distance(latent[0], goal_latent[0])
+
+    def _imagine_step(
+        self, candidates: list[tuple[_Node, Action]]
+    ) -> torch.Tensor:
+        # The predictor was trained on encoder latents, but here it is
+        # also fed its own predictions. This works because the EMA
+        # target encoder (whose space the predictions live in) stays
+        # close to the encoder; errors still add up with every step.
+        latents = torch.stack([node.latent for node, _ in candidates])
+        action_ids = torch.tensor(
+            [action_to_id(action) for _, action in candidates],
+            device=self.device,
+        )
+        return self.model.predictor(latents, action_ids)
+
+    def _features(self, state: GameState) -> torch.Tensor:
+        features = torch.from_numpy(encode_state(state))
+        return features.to(self.device).unsqueeze(0)
+
+
+def _distance(a: torch.Tensor, b: torch.Tensor) -> float:
+    return float(torch.linalg.vector_norm(a - b))

@@ -41,3 +41,14 @@ class TrainConfig:
     eval_states: int = 200  # positions used for the successor accuracy
     seed: int = 0
     device: str = "auto"  # "auto", "cpu", "cuda" or "mps"
+
+
+@dataclass(frozen=True)
+class PlanConfig:
+    horizon: int = 3  # actions between start and goal position
+    beam_width: int = 64
+    num_puzzles: int = 20
+    max_opening_plies: int = 60  # how deep into a game puzzles start
+    show: int = 1  # puzzles printed in full
+    seed: int = 0
+    device: str = "auto"

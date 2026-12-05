@@ -3,12 +3,12 @@
 A minimal world model in PyTorch, based on Meta's Joint Embedding
 Predictive Architecture (JEPA). It learns how the board of Nine Men's
 Morris changes after a move, without ever being told the rules, and
-will use that model to plan towards a goal position.
+uses that model to plan its way to a goal position.
 
 Companion code for a talk submitted to PyCon DE 2027.
 
-> **Work in progress.** Data generation, model and training are in
-> place. The planner is next.
+> **Work in progress.** Data generation, model, training and a first
+> planner are in place.
 
 ## Quickstart
 
@@ -25,6 +25,9 @@ python -m morris_world_model generate
 # 2. Train the world model (should take a few minutes on a laptop CPU)
 python -m morris_world_model train
 
+# 3. Let the model solve planning puzzles
+python -m morris_world_model plan
+
 # Run the tests
 pytest
 ```
@@ -34,11 +37,14 @@ For a quick smoke test:
 ```bash
 python -m morris_world_model generate --games 50
 python -m morris_world_model train --epochs 2
+python -m morris_world_model plan --puzzles 5
 ```
 
 No GPU needed. The model is small enough to train on a laptop CPU.
 
 ## How it works
+
+### Learning the dynamics
 
 ```
 latent    = encoder(state)
@@ -56,13 +62,36 @@ loss      = || predicted - target ||^2
   is not trained by gradient descent and provides stable targets,
   which keeps the latents from collapsing without needing a decoder.
 
-The rules engine in `game.py` only generates the training games and
-lists the legal candidate moves. The model itself never sees a rule:
-everything it knows about the game comes from observed transitions.
+### Planning
 
-## Reading the training output
+A puzzle gives a start and a goal position a few moves apart. The
+planner imagines move sequences in latent space and picks the one
+whose imagined outcome is closest to the goal:
 
-Each epoch prints one line:
+```
+latent = encoder(start)
+latent = predictor(latent, move)           # once per move
+cost   = || latent - target_encoder(goal) ||
+```
+
+The search is a beam search: at every depth, all legal moves of the
+best candidates are imagined in one batch and the closest ones are
+kept. The plan is then checked with the rules engine: does it really
+reach the goal?
+
+Both players' moves are planned. The planner answers "how do I get
+from this position to that one?", not "how do I beat an opponent?".
+
+### What the rules engine does, and what it doesn't
+
+The rules engine in `game.py` generates the training games, lists the
+legal candidate moves during planning and checks the result. Where a
+move leads is never looked up: the model has to imagine it, and
+everything it knows about that comes from observed transitions.
+
+## Reading the output
+
+Training prints one line per epoch:
 
 ```
 epoch   1 | train loss x.xxxx | val loss x.xxxx | latent std x.xxx | successor acc xx.x%
@@ -75,6 +104,12 @@ epoch   1 | train loss x.xxxx | val loss x.xxxx | latent std x.xxx | successor a
 * **successor acc:** for held-out positions, every legal move is
   played and the model has to tell which resulting position belongs to
   which move. Guessing scores about 1 / (number of legal moves).
+
+Planning prints the start and goal board, the known solution, the
+model's plan and whether the plan reaches the goal. The imagined
+distance of the known solution shows how well the model imagines it:
+if a wrong plan looks closer than the right one, the model is wrong,
+not the search.
 
 ## Project structure
 
@@ -89,16 +124,23 @@ src/morris_world_model/
 ├── tensors.py     # transitions as tensors, minibatches
 ├── evaluation.py  # validation loss, latent spread, successor accuracy
 ├── train.py       # training loop
-└── cli.py         # command line: generate, train
-tests/             # rules, encoding, data pipeline, model smoke tests
+├── planning.py    # beam search in latent space
+├── puzzles.py     # start/goal puzzles and solution check
+├── render.py      # boards and moves as text
+├── demo.py        # planning demo
+├── device.py      # CPU / CUDA / MPS selection
+└── cli.py         # command line: generate, train, plan
+tests/             # rules, encoding, data, rendering, model, planner
 ```
+
+Every push runs linting, the tests and a full generate, train and plan
+run on GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Roadmap
 
 - [x] Rules engine and random self-play data
 - [x] JEPA world model and training loop
-- [ ] Planner: search move sequences that minimise the latent distance
-      to a goal position
+- [x] Planner: beam search towards a goal position in latent space
 - [ ] Visualise the latent space
 - [ ] Notebook that runs in Google Colab
 

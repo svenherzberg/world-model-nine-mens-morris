@@ -4,6 +4,7 @@ Usage::
 
     python -m morris_world_model generate   # record self-play games
     python -m morris_world_model train      # train the world model
+    python -m morris_world_model plan       # solve planning puzzles
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from .config import (
     DEFAULT_DATA_PATH,
     DataConfig,
     ModelConfig,
+    PlanConfig,
     TrainConfig,
 )
 from .data import generate_transitions, save_transitions
@@ -31,7 +33,20 @@ def build_parser() -> argparse.ArgumentParser:
         description="A JEPA world model for Nine Men's Morris.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    _add_generate_command(commands)
+    _add_train_command(commands)
+    _add_plan_command(commands)
+    return parser
 
+
+def main(argv: Sequence[str] | None = None) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    args = build_parser().parse_args(argv)
+    handlers = {"generate": _generate, "train": _train, "plan": _plan}
+    handlers[args.command](args)
+
+
+def _add_generate_command(commands: argparse._SubParsersAction) -> None:
     generate = commands.add_parser(
         "generate", help="record random self-play games"
     )
@@ -42,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--seed", type=int, default=DataConfig.seed)
     generate.add_argument("--out", type=Path, default=DEFAULT_DATA_PATH)
 
+
+def _add_train_command(commands: argparse._SubParsersAction) -> None:
     train = commands.add_parser("train", help="train the world model")
     train.add_argument("--data", type=Path, default=DEFAULT_DATA_PATH)
     train.add_argument(
@@ -60,16 +77,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     train.add_argument("--device", default=TrainConfig.device)
     train.add_argument("--seed", type=int, default=TrainConfig.seed)
-    return parser
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    args = build_parser().parse_args(argv)
-    if args.command == "generate":
-        _generate(args)
-    else:
-        _train(args)
+def _add_plan_command(commands: argparse._SubParsersAction) -> None:
+    plan = commands.add_parser(
+        "plan", help="solve random puzzles with the trained model"
+    )
+    plan.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    plan.add_argument(
+        "--horizon",
+        type=int,
+        default=PlanConfig.horizon,
+        help="actions between start and goal",
+    )
+    plan.add_argument("--beam-width", type=int, default=PlanConfig.beam_width)
+    plan.add_argument("--puzzles", type=int, default=PlanConfig.num_puzzles)
+    plan.add_argument(
+        "--show",
+        type=int,
+        default=PlanConfig.show,
+        help="number of puzzles printed in full",
+    )
+    plan.add_argument("--device", default=PlanConfig.device)
+    plan.add_argument("--seed", type=int, default=PlanConfig.seed)
 
 
 def _generate(args: argparse.Namespace) -> None:
@@ -79,11 +111,7 @@ def _generate(args: argparse.Namespace) -> None:
 
 
 def _train(args: argparse.Namespace) -> None:
-    if not args.data.exists():
-        raise SystemExit(
-            f"No training data at {args.data}. "
-            "Run 'python -m morris_world_model generate' first."
-        )
+    _require_file(args.data, "training data", "generate")
 
     # Imported here so that generating data works without PyTorch.
     from .train import train
@@ -97,3 +125,27 @@ def _train(args: argparse.Namespace) -> None:
         seed=args.seed,
     )
     train(args.data, args.checkpoint, ModelConfig(), train_config)
+
+
+def _plan(args: argparse.Namespace) -> None:
+    _require_file(args.checkpoint, "trained model", "train")
+
+    from .demo import run_planning_demo
+
+    plan_config = PlanConfig(
+        horizon=args.horizon,
+        beam_width=args.beam_width,
+        num_puzzles=args.puzzles,
+        show=args.show,
+        device=args.device,
+        seed=args.seed,
+    )
+    run_planning_demo(args.checkpoint, plan_config)
+
+
+def _require_file(path: Path, what: str, command: str) -> None:
+    if not path.exists():
+        raise SystemExit(
+            f"No {what} at {path}. "
+            f"Run 'python -m morris_world_model {command}' first."
+        )
