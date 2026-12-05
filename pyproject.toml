@@ -30,7 +30,7 @@ llm = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-morris_world_model = ["web/*.html", "pretrained/*.pt"]
+morris_world_model = ["web/*.html", "web/*.js", "pretrained/*.pt"]
 
 [tool.ruff]
 line-length = 79

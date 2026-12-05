@@ -39,6 +39,19 @@ class TeacherConfig:
 
 
 @dataclass(frozen=True)
+class SparringConfig:
+    """Games of the model player, to learn from their results."""
+
+    games: int = 2000
+    opponent: str = "alphabeta"  # or "model": the model against itself
+    depth: int = 2  # of the alpha-beta opponent
+    lookahead: int = 2  # turns the model looks ahead
+    opening_moves: int = 4  # random actions per side at the start
+    seed: int = 0
+    processes: int = 0  # 0: one per CPU core
+
+
+@dataclass(frozen=True)
 class ModelConfig:
     state_dim: int = STATE_DIM
     num_actions: int = NUM_ACTIONS
@@ -69,6 +82,11 @@ class TrainConfig:
 @dataclass(frozen=True)
 class CriticConfig:
     hidden_dim: int = 64
+    # Games without a winner: one half for each side, or left out.
+    draws: bool = False
+    # Also train on positions imagined 1 to this many actions ahead of
+    # a real one, as the search sees them. 0: real positions only.
+    imagined_steps: int = 0
     epochs: int = 30
     batch_size: int = 512
     learning_rate: float = 1e-3
@@ -105,6 +123,9 @@ class PlayConfig:
     port: int = 8000
     opponent: str = "model"  # or "random"
     lookahead_turns: int = 2  # own turn plus the opponent's reply
+    # Turns of mills imagined beyond the lookahead. 2 had the best
+    # average against alpha-beta depth 1-3 (stronger player note).
+    quiescence_turns: int = 2
     open_browser: bool = True
 
 

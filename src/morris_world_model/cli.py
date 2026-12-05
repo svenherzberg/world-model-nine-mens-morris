@@ -19,6 +19,7 @@ import argparse
 import logging
 import os
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +39,7 @@ from .config import (
     ModelConfig,
     PlanConfig,
     PlayConfig,
+    SparringConfig,
     TeacherConfig,
     TrainConfig,
 )
@@ -55,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     _add_generate_command(commands)
     _add_teacher_command(commands)
+    _add_sparring_command(commands)
     _add_train_command(commands)
     _add_train_critic_command(commands)
     _add_plan_command(commands)
@@ -62,6 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_llm_command(commands)
     _add_match_command(commands)
     _add_play_command(commands)
+    _add_build_site_command(commands)
     return parser
 
 
@@ -71,6 +75,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     handlers = {
         "generate": _generate,
         "teacher": _teacher,
+        "sparring": _sparring,
         "train": _train,
         "train-critic": _train_critic,
         "plan": _plan,
@@ -78,6 +83,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "llm": _llm,
         "match": _match,
         "play": _play,
+        "build-site": _build_site,
     }
     handlers[args.command](args)
 
@@ -122,6 +128,40 @@ def _add_teacher_command(commands: argparse._SubParsersAction) -> None:
     teacher.add_argument("--out", type=Path, default=DEFAULT_TEACHER_PATH)
 
 
+def _add_sparring_command(commands: argparse._SubParsersAction) -> None:
+    sparring = commands.add_parser(
+        "sparring",
+        help="record games of the model, to train its critic on",
+    )
+    _add_player_arguments(sparring)
+    sparring.add_argument(
+        "--opponent",
+        choices=["alphabeta", "model"],
+        default=SparringConfig.opponent,
+    )
+    sparring.add_argument(
+        "--depth",
+        type=int,
+        default=SparringConfig.depth,
+        help="search depth of the alpha-beta opponent",
+    )
+    sparring.add_argument("--games", type=int, default=SparringConfig.games)
+    sparring.add_argument(
+        "--opening-moves",
+        type=int,
+        default=SparringConfig.opening_moves,
+        help="random actions per side at the start, for variety",
+    )
+    sparring.add_argument(
+        "--processes",
+        type=int,
+        default=SparringConfig.processes,
+        help="parallel processes, 0 = one per CPU core",
+    )
+    sparring.add_argument("--seed", type=int, default=SparringConfig.seed)
+    sparring.add_argument("--out", type=Path, required=True)
+
+
 def _add_train_command(commands: argparse._SubParsersAction) -> None:
     train = commands.add_parser("train", help="train the world model")
     _add_data_argument(train)
@@ -160,6 +200,21 @@ def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
     critic.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
     _add_data_argument(critic)
     critic.add_argument("--epochs", type=int, default=CriticConfig.epochs)
+    critic.add_argument(
+        "--hidden-dim", type=int, default=CriticConfig.hidden_dim
+    )
+    critic.add_argument(
+        "--draws",
+        action="store_true",
+        help="games without a winner count as 1/2 instead of not at all",
+    )
+    critic.add_argument(
+        "--imagined-steps",
+        type=int,
+        default=CriticConfig.imagined_steps,
+        help="also train on positions imagined up to this many actions "
+        "ahead, as the search sees them (0: off)",
+    )
     critic.add_argument("--device", default=CriticConfig.device)
     critic.add_argument("--seed", type=int, default=CriticConfig.seed)
 
@@ -258,6 +313,18 @@ def _add_match_command(commands: argparse._SubParsersAction) -> None:
         help="search depth of the alpha-beta opponent",
     )
     match.add_argument("--games", type=int, default=MatchConfig.games)
+    match.add_argument(
+        "--processes",
+        type=int,
+        default=0,
+        help="games played in parallel, 0 = one per CPU core",
+    )
+    match.add_argument(
+        "--oracle-latents",
+        action="store_true",
+        help="diagnostic: judge the real positions instead of imagined "
+        "ones (not a legitimate player)",
+    )
     match.add_argument("--device", default=MatchConfig.device)
     match.add_argument("--seed", type=int, default=MatchConfig.seed)
 
@@ -276,6 +343,18 @@ def _add_play_command(commands: argparse._SubParsersAction) -> None:
         action="store_true",
         help="do not open a browser window",
     )
+
+
+def _add_build_site_command(commands: argparse._SubParsersAction) -> None:
+    site = commands.add_parser(
+        "build-site",
+        help="build the browser demo: a static site, no server needed",
+    )
+    site.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    site.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
+    site.add_argument("--out", type=Path, default=Path("site"))
 
 
 def _add_data_argument(parser: argparse.ArgumentParser) -> None:
@@ -299,6 +378,12 @@ def _add_player_arguments(parser: argparse.ArgumentParser) -> None:
         type=int,
         default=PlayConfig.lookahead_turns,
         help="turns imagined ahead: own turn plus replies",
+    )
+    parser.add_argument(
+        "--quiescence",
+        type=int,
+        default=PlayConfig.quiescence_turns,
+        help="turns of mills imagined beyond the lookahead, 0 = none",
     )
 
 
@@ -330,6 +415,38 @@ def _teacher(args: argparse.Namespace) -> None:
         config.num_games,
         len(decided),
         args.out,
+    )
+
+
+def _sparring(args: argparse.Namespace) -> None:
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
+
+    from .sparring import generate_sparring_games
+
+    config = SparringConfig(
+        games=args.games,
+        opponent=args.opponent,
+        depth=args.depth,
+        lookahead=args.lookahead,
+        opening_moves=args.opening_moves,
+        seed=args.seed,
+        processes=args.processes,
+    )
+    transitions = generate_sparring_games(checkpoint, critic, config)
+    save_transitions(transitions, args.out)
+    outcomes = transitions.outcomes[
+        np.append(transitions.game_ids[1:] != transitions.game_ids[:-1], True)
+    ]
+    logger.info(
+        "saved %d games to %s: White won %d, Black %d, no winner %d",
+        config.games,
+        args.out,
+        (outcomes == Outcome.WHITE_WINS).sum(),
+        (outcomes == Outcome.BLACK_WINS).sum(),
+        (outcomes == Outcome.UNDECIDED).sum(),
     )
 
 
@@ -365,7 +482,12 @@ def _train_critic(args: argparse.Namespace) -> None:
 
     device = resolve_device(args.device)
     critic_config = CriticConfig(
-        epochs=args.epochs, seed=args.seed, device=args.device
+        hidden_dim=args.hidden_dim,
+        draws=args.draws,
+        imagined_steps=args.imagined_steps,
+        epochs=args.epochs,
+        seed=args.seed,
+        device=args.device,
     )
     world_model = load_checkpoint(args.checkpoint, device)
     games = load_many(args.data)
@@ -433,16 +555,27 @@ def _llm(args: argparse.Namespace) -> None:
 
 
 def _match(args: argparse.Namespace) -> None:
-    from .device import resolve_device
-    from .engine import AlphaBetaOpponent
-    from .match import run_match
+    from .match import PlayerFactory, run_match
+    from .players import alphabeta_player, model_player, random_player
 
-    device = resolve_device(args.device)
-    make_model = _model_player_factory(args, device, seed=args.seed)
-    opponent: Opponent = RandomOpponent(seed=args.seed)
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
+
+    make_model = partial(
+        model_player,
+        checkpoint,
+        critic,
+        args.lookahead,
+        args.quiescence,
+        args.oracle_latents,
+        args.seed,
+    )
+    make_opponent: PlayerFactory = partial(random_player, args.seed)
     if args.opponent == "alphabeta":
-        opponent = AlphaBetaOpponent(args.depth, seed=args.seed)
-    run_match(make_model(), opponent, args.games)
+        make_opponent = partial(alphabeta_player, args.depth, args.seed)
+    run_match(make_model, make_opponent, args.games, args.processes)
 
 
 def _play(args: argparse.Namespace) -> None:
@@ -454,14 +587,31 @@ def _play(args: argparse.Namespace) -> None:
     serve(make_opponent, args.port, open_browser=not args.no_browser)
 
 
-def _model_player_factory(
-    args: argparse.Namespace, device: object, seed: int | None = None
-) -> Callable[[], Opponent]:
-    """Load both networks once; every game gets a fresh player.
+def _build_site(args: argparse.Namespace) -> None:
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
 
-    ``seed`` fixes how ties between equally good moves are broken, for
-    reproducible matches; ``None`` varies the play.
-    """
+    from .critic import load_critic
+    from .model import load_checkpoint
+    from .static_site import build_site
+    from .torch_networks import export_numpy
+
+    networks = args.out / "networks.npz"
+    export_numpy(load_checkpoint(checkpoint), load_critic(critic), networks)
+    for path in build_site(args.out, networks):
+        logger.info("wrote %s (%d KB)", path, path.stat().st_size // 1024)
+    logger.info(
+        "serve it with: python -m http.server --directory %s", args.out
+    )
+
+
+def _model_player_factory(
+    args: argparse.Namespace, device: object
+) -> Callable[[], Opponent]:
+    """Load both networks once; every game in the browser gets a fresh
+    player, with ties between equally good moves broken at random."""
     checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
     critic_path = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
     _require_file(checkpoint, "trained model", "train")
@@ -470,11 +620,15 @@ def _model_player_factory(
     from .critic import load_critic
     from .model import load_checkpoint
     from .model_player import ModelOpponent
+    from .torch_networks import TorchNetworks
 
-    world_model = load_checkpoint(checkpoint, device)
-    critic = load_critic(critic_path, device)
+    networks = TorchNetworks(
+        load_checkpoint(checkpoint, device),
+        load_critic(critic_path, device),
+        device,
+    )
     return lambda: ModelOpponent(
-        world_model, critic, args.lookahead, device, seed=seed
+        networks, args.lookahead, quiescence_turns=args.quiescence
     )
 
 

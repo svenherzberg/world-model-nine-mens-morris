@@ -27,11 +27,27 @@ def test_critic_trains_and_round_trips(tmp_path: Path) -> None:
     critic = train_critic(world_model, games, QUICK, torch.device("cpu"))
 
     latents = torch.randn(5, SMALL.latent_dim)
-    probabilities = critic.white_wins(latents)
+    probabilities = critic.white_score(latents)
     assert probabilities.shape == (5,)
     assert ((probabilities > 0) & (probabilities < 1)).all()
 
     path = tmp_path / "critic.pt"
     save_critic(critic, QUICK, path)
     loaded = load_critic(path)
-    assert torch.allclose(loaded.white_wins(latents), probabilities)
+    assert torch.allclose(loaded.white_score(latents), probabilities)
+
+
+def test_critic_trains_on_imagined_positions() -> None:
+    world_model = JEPAWorldModel(SMALL)
+    games = generate_transitions(num_games=20, max_plies=150)
+    config = CriticConfig(hidden_dim=8, epochs=1, imagined_steps=3)
+    critic = train_critic(world_model, games, config, torch.device("cpu"))
+    assert critic.white_score(torch.randn(3, SMALL.latent_dim)).shape == (3,)
+
+
+def test_critic_trains_with_draws_as_half() -> None:
+    world_model = JEPAWorldModel(SMALL)
+    games = generate_transitions(num_games=20, max_plies=40)
+    config = CriticConfig(hidden_dim=8, epochs=1, draws=True)
+    critic = train_critic(world_model, games, config, torch.device("cpu"))
+    assert critic.white_score(torch.randn(3, SMALL.latent_dim)).shape == (3,)

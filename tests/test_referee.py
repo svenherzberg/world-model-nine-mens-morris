@@ -89,3 +89,10 @@ def test_a_copy_is_independent() -> None:
     assert referee.state == SHUFFLE_START
     assert referee.seen == Counter([SHUFFLE_START])
     assert twin.turns_without_mill == 1
+
+
+def test_the_referee_says_when_a_player_moves_again() -> None:
+    referee = Referee(MILL_START)
+    assert referee.moves_again(CLOSE_MILL)
+    assert not referee.moves_again(Action(ActionKind.MOVE, 9, 21))
+    assert referee.state == MILL_START  # nothing changed
