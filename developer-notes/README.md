@@ -33,3 +33,4 @@ Open questions
 | 2026-12-05 | [First training run: accuracy peaks, then drops](2026-12-05-first-training-run.md) |
 | 2026-12-05 | [The planner reorders moves](2026-12-05-planner-transpositions.md) |
 | 2026-12-05 | [Why the planner fails: the model, not the search](2026-12-05-planner-failures.md) |
+| 2026-12-05 | [Multi-step training: fewer planner failures, stable training](2026-12-05-multi-step-training.md) |
