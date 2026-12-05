@@ -222,7 +222,10 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Rules engine and random self-play data
 - [x] JEPA world model and training loop
 - [x] Planner: beam search towards a goal position in latent space
-- [ ] Visualise the latent space
+- [x] Search trace: how the planner ranks candidate sequences
+- [x] Latent space: linear probes and figure
+- [x] Live demo with a recorded fallback; CI on Linux and macOS
+- [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
 
 ## License
