@@ -204,8 +204,14 @@ def _classify(
     test_x: np.ndarray,
     test_y: np.ndarray,
 ) -> float:
-    """Accuracy of a linear one-vs-rest classifier."""
+    """Accuracy of a linear one-vs-rest classifier.
+
+    NaN if training or test set holds fewer than two classes: then
+    there is nothing to tell apart (happens with very few games).
+    """
     classes = np.unique(train_y)
+    if len(classes) < 2 or len(np.unique(test_y)) < 2:
+        return float("nan")
     one_hot = (train_y[:, None] == classes[None, :]).astype(float)
     weights = _ridge_fit(train_x, one_hot)
     scores = _with_bias(test_x) @ weights
@@ -228,5 +234,7 @@ def _regress(
 
 
 def _majority_share(labels: np.ndarray) -> float:
+    if len(labels) == 0:
+        return float("nan")
     _, counts = np.unique(labels, return_counts=True)
     return float(counts.max() / counts.sum())

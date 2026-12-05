@@ -71,3 +71,12 @@ def test_plot_latent_space(tmp_path: Path) -> None:
     path = tmp_path / "latent.png"
     plot_latent_space(points, share, positions, path, title="test")
     assert path.stat().st_size > 0
+
+
+def test_probe_without_two_classes_is_not_measured() -> None:
+    positions = collect_positions(
+        num_games=2, max_plies=20, max_positions=100, seed=1
+    )
+    # Games this short are never decided: no outcome to tell apart.
+    results = probe(positions.features, positions)
+    assert np.isnan(results.outcome_accuracy)

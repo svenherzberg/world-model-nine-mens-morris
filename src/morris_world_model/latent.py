@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from pathlib import Path
 
 import torch
@@ -60,12 +61,17 @@ def run_latent_analysis(checkpoint_path: Path, config: LatentConfig) -> None:
 
 def _log_probes(name: str, results: ProbeResults) -> None:
     logger.info(
-        "linear probes on %s: phase %.1f%% (chance %.1f%%), "
-        "material R^2 %.3f, outcome %.1f%% (chance %.1f%%)",
+        "linear probes on %s: phase %s (chance %s), "
+        "material R^2 %.3f, outcome %s (chance %s)",
         name,
-        100 * results.phase_accuracy,
-        100 * results.phase_chance,
+        _percent(results.phase_accuracy),
+        _percent(results.phase_chance),
         results.material_r2,
-        100 * results.outcome_accuracy,
-        100 * results.outcome_chance,
+        _percent(results.outcome_accuracy),
+        _percent(results.outcome_chance),
     )
+
+
+def _percent(value: float) -> str:
+    """``n/a`` for probes that could not be measured."""
+    return "n/a" if math.isnan(value) else f"{100 * value:.1f}%"
