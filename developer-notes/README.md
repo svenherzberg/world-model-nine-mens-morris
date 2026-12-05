@@ -44,6 +44,7 @@ Open questions
 | 2026-12-05 | [Multi-step training: fewer planner failures, stable training](2026-12-05-multi-step-training.md) |
 | 2026-12-05 | [Horizon-2 failures: the model swapped the colours](2026-12-05-horizon-2-failures.md) |
 | 2026-12-05 | [How this model relates to JEPA](2026-12-05-relation-to-jepa.md) |
+| 2026-12-05 | [The right first move does not look best](2026-12-05-search-trace.md) |
 
 ## Learning stories
 
