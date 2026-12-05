@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from .game import GameState, Player, apply_action, initial_state, winner
+from .data import play_steps
+from .game import Player, initial_state, winner
 from .opponents import Opponent
 from .session import MAX_PLIES
 
@@ -43,13 +44,8 @@ def play_game(
     white: Opponent, black: Opponent, max_plies: int = MAX_PLIES
 ) -> Player | None:
     """Play one game; the winner, or ``None`` for a draw at the limit."""
-    state: GameState = initial_state()
-    for _ in range(max_plies):
-        if winner(state) is not None:
-            break
-        player = white if state.to_move is Player.WHITE else black
-        state = apply_action(state, player.choose(state))
-    return winner(state)
+    steps = play_steps(white, black, max_plies)
+    return winner(steps[-1][2] if steps else initial_state())
 
 
 def run_match(player: Opponent, opponent: Opponent, games: int) -> MatchResult:

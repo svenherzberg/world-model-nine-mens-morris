@@ -75,7 +75,7 @@ def test_training_end_to_end(tmp_path: Path) -> None:
         epochs=1, rollout_steps=2, batch_size=64, eval_states=5, device="cpu"
     )
 
-    model = train(data_path, checkpoint_path, SMALL, config)
+    model = train([data_path], checkpoint_path, SMALL, config)
     loaded = load_checkpoint(checkpoint_path).state_dict()
 
     for name, value in model.state_dict().items():

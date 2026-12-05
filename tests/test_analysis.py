@@ -7,7 +7,6 @@ import pytest
 
 from conftest import make_state
 from morris_world_model.analysis import (
-    Outcome,
     Phase,
     collect_positions,
     game_phase,
@@ -16,6 +15,7 @@ from morris_world_model.analysis import (
     pca_2d,
     probe,
 )
+from morris_world_model.data import Outcome
 from morris_world_model.game import Player
 
 

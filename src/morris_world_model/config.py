@@ -51,15 +51,12 @@ class TrainConfig:
 
 @dataclass(frozen=True)
 class CriticConfig:
-    num_games: int = 2000  # random games to learn outcomes from
-    max_plies: int = 200
-    max_positions: int = 200_000
     hidden_dim: int = 64
     epochs: int = 30
     batch_size: int = 512
     learning_rate: float = 1e-3
     val_fraction: float = 0.1
-    seed: int = 2  # world-model data uses seed 0, the latent report 1
+    seed: int = 0
     device: str = "auto"
 
 

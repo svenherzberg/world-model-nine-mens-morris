@@ -1,14 +1,17 @@
-"""Self-play data: (state, action, next state) transitions.
+"""Game records: (state, action, next state) transitions and outcomes.
 
-Games are played with uniformly random legal moves. There is no
-reward and no notion of good or bad moves: the model only learns how
-the board changes in response to an action.
+Games come from random legal moves (``generate``) or from the
+alpha-beta engine playing itself (``teacher``). Either way, the world
+model only learns how the board changes in response to an action; the
+outcome of each game is stored with it for the critic.
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 
 import numpy as np
@@ -17,25 +20,45 @@ from .encoding import action_to_id, encode_state
 from .game import (
     Action,
     GameState,
+    Player,
     apply_action,
     initial_state,
     legal_actions,
     winner,
 )
+from .opponents import Opponent
 
 logger = logging.getLogger(__name__)
 
 Step = tuple[GameState, Action, GameState]
 
 
+class Outcome(IntEnum):
+    """How a game ended."""
+
+    WHITE_WINS = 0
+    BLACK_WINS = 1
+    UNDECIDED = 2  # cut off at the maximum number of plies
+
+
+def game_outcome(final_state: GameState) -> Outcome:
+    result = winner(final_state)
+    if result is Player.WHITE:
+        return Outcome.WHITE_WINS
+    if result is Player.BLACK:
+        return Outcome.BLACK_WINS
+    return Outcome.UNDECIDED
+
+
 @dataclass(frozen=True)
 class Transitions:
-    """Encoded transitions, one row per action."""
+    """Encoded transitions, one row per action, games stored in order."""
 
     states: np.ndarray  # (n, STATE_DIM) float32
     actions: np.ndarray  # (n,) int64 action ids
     next_states: np.ndarray  # (n, STATE_DIM) float32
     game_ids: np.ndarray  # (n,) int32, game each row comes from
+    outcomes: np.ndarray  # (n,) int8 Outcome of that game
 
     def __len__(self) -> int:
         return len(self.actions)
@@ -46,7 +69,33 @@ class Transitions:
             actions=self.actions[mask],
             next_states=self.next_states[mask],
             game_ids=self.game_ids[mask],
+            outcomes=self.outcomes[mask],
         )
+
+
+@dataclass(frozen=True)
+class OutcomeExamples:
+    """Positions with a known winner: the critic's training data."""
+
+    features: np.ndarray  # (n, STATE_DIM)
+    white_wins: np.ndarray  # (n,) float32, 1.0 if White won that game
+    game_ids: np.ndarray  # (n,)
+
+
+def outcome_examples(transitions: Transitions) -> OutcomeExamples:
+    """Every position of every decided game, the final one included."""
+    decided = transitions.subset(transitions.outcomes != Outcome.UNDECIDED)
+    ids = decided.game_ids
+    is_last = np.zeros(len(ids), dtype=bool)
+    if len(ids):
+        is_last = np.append(ids[1:] != ids[:-1], True)
+    features = np.concatenate([decided.states, decided.next_states[is_last]])
+    outcomes = np.concatenate([decided.outcomes, decided.outcomes[is_last]])
+    return OutcomeExamples(
+        features=features,
+        white_wins=(outcomes == Outcome.WHITE_WINS).astype(np.float32),
+        game_ids=np.concatenate([ids, ids[is_last]]),
+    )
 
 
 def play_random_game(rng: np.random.Generator, max_plies: int) -> list[Step]:
@@ -67,27 +116,70 @@ def play_random_game(rng: np.random.Generator, max_plies: int) -> list[Step]:
     return steps
 
 
-def generate_transitions(
-    num_games: int, max_plies: int, seed: int = 0
-) -> Transitions:
-    rng = np.random.default_rng(seed)
-    states, actions, next_states, game_ids = [], [], [], []
-    log_every = max(1, num_games // 10)
+def play_steps(white: Opponent, black: Opponent, max_plies: int) -> list[Step]:
+    """Play one game between two computer players, recording every step."""
+    state = initial_state()
+    steps: list[Step] = []
+    for _ in range(max_plies):
+        if winner(state) is not None:
+            break
+        player = white if state.to_move is Player.WHITE else black
+        action = player.choose(state)
+        next_state = apply_action(state, action)
+        steps.append((state, action, next_state))
+        state = next_state
+    return steps
 
-    for game_id in range(num_games):
-        for state, action, next_state in play_random_game(rng, max_plies):
+
+def transitions_from_games(games: Sequence[Sequence[Step]]) -> Transitions:
+    """Encode recorded games; empty games are skipped."""
+    states, actions, next_states, game_ids, outcomes = [], [], [], [], []
+    for game_id, steps in enumerate(games):
+        if not steps:
+            continue
+        outcome = game_outcome(steps[-1][2])
+        for state, action, next_state in steps:
             states.append(encode_state(state))
             actions.append(action_to_id(action, state.to_move))
             next_states.append(encode_state(next_state))
             game_ids.append(game_id)
-        if (game_id + 1) % log_every == 0:
-            logger.info("played %d / %d games", game_id + 1, num_games)
-
+            outcomes.append(outcome)
     return Transitions(
         states=np.stack(states),
         actions=np.asarray(actions, dtype=np.int64),
         next_states=np.stack(next_states),
         game_ids=np.asarray(game_ids, dtype=np.int32),
+        outcomes=np.asarray(outcomes, dtype=np.int8),
+    )
+
+
+def generate_transitions(
+    num_games: int, max_plies: int, seed: int = 0
+) -> Transitions:
+    """Random self-play games."""
+    rng = np.random.default_rng(seed)
+    games = []
+    log_every = max(1, num_games // 10)
+    for game_id in range(num_games):
+        games.append(play_random_game(rng, max_plies))
+        if (game_id + 1) % log_every == 0:
+            logger.info("played %d / %d games", game_id + 1, num_games)
+    return transitions_from_games(games)
+
+
+def concat_transitions(parts: Sequence[Transitions]) -> Transitions:
+    """Several datasets as one; game ids are renumbered to stay unique."""
+    shifted = []
+    offset = 0
+    for part in parts:
+        shifted.append(part.game_ids.astype(np.int64) + offset)
+        offset += int(part.game_ids.max()) + 1 if len(part) else 0
+    return Transitions(
+        states=np.concatenate([p.states for p in parts]),
+        actions=np.concatenate([p.actions for p in parts]),
+        next_states=np.concatenate([p.next_states for p in parts]),
+        game_ids=np.concatenate(shifted).astype(np.int32),
+        outcomes=np.concatenate([p.outcomes for p in parts]),
     )
 
 
@@ -95,7 +187,7 @@ def rollout_starts(game_ids: np.ndarray, steps: int) -> np.ndarray:
     """Rows where ``steps`` consecutive transitions of one game begin.
 
     Relies on the rows of each game being stored together and in the
-    order they were played, as :func:`generate_transitions` does and
+    order they were played, as :func:`transitions_from_games` does and
     :meth:`Transitions.subset` keeps.
     """
     last_start = len(game_ids) - steps
@@ -130,14 +222,26 @@ def save_transitions(transitions: Transitions, path: Path) -> None:
         actions=transitions.actions,
         next_states=transitions.next_states,
         game_ids=transitions.game_ids,
+        outcomes=transitions.outcomes,
     )
 
 
 def load_transitions(path: Path) -> Transitions:
     with np.load(path) as archive:
+        if "outcomes" not in archive:
+            raise ValueError(
+                f"{path} was made by an older version without game "
+                "outcomes; generate it again."
+            )
         return Transitions(
             states=archive["states"],
             actions=archive["actions"],
             next_states=archive["next_states"],
             game_ids=archive["game_ids"],
+            outcomes=archive["outcomes"],
         )
+
+
+def load_many(paths: Sequence[Path]) -> Transitions:
+    """Load and join several files, e.g. random and teacher games."""
+    return concat_transitions([load_transitions(path) for path in paths])

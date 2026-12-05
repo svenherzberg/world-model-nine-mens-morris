@@ -6,9 +6,10 @@ plan towards good states. Here it is a small network on top of the
 frozen world model: input a latent from the target encoder, output
 the probability that White wins.
 
-It is trained supervised, from the outcomes of observed games: no
-rewards during play, no reinforcement learning. Undecided games
-(cut off at the ply limit) carry no label and are left out.
+It is trained supervised, from the outcomes of recorded games (random
+or teacher games, see ``data.py``): no rewards during play, no
+reinforcement learning. Undecided games (cut off at the ply limit)
+carry no label and are left out.
 """
 
 from __future__ import annotations
@@ -21,8 +22,9 @@ import numpy as np
 import torch
 from torch import nn
 
-from .analysis import Outcome, Positions, collect_positions, held_out_games
+from .analysis import held_out_games
 from .config import CriticConfig
+from .data import OutcomeExamples, Transitions, outcome_examples
 from .model import JEPAWorldModel
 
 logger = logging.getLogger(__name__)
@@ -52,28 +54,22 @@ class Critic(nn.Module):
 
 def train_critic(
     world_model: JEPAWorldModel,
+    transitions: Transitions,
     config: CriticConfig,
     device: torch.device,
 ) -> Critic:
     torch.manual_seed(config.seed)
-    positions = collect_positions(
-        config.num_games,
-        config.max_plies,
-        config.max_positions,
-        config.seed,
-        include_final=True,
-    )
-    decided = positions.subset(positions.outcomes != Outcome.UNDECIDED)
+    examples = outcome_examples(transitions)
     logger.info(
         "%d positions from %d decided games (of %d games)",
-        len(decided),
-        len(np.unique(decided.game_ids)),
-        config.num_games,
+        len(examples.white_wins),
+        len(np.unique(examples.game_ids)),
+        len(np.unique(transitions.game_ids)),
     )
 
-    latents, labels = _latents_and_labels(world_model, decided, device)
+    latents, labels = _latents_and_labels(world_model, examples, device)
     is_val = torch.from_numpy(
-        held_out_games(decided.game_ids, config.val_fraction, config.seed)
+        held_out_games(examples.game_ids, config.val_fraction, config.seed)
     ).to(device)
     train_x, train_y = latents[~is_val], labels[~is_val]
     val_x, val_y = latents[is_val], labels[is_val]
@@ -129,12 +125,12 @@ def load_critic(path: Path, device: torch.device | str = "cpu") -> Critic:
 
 
 def _latents_and_labels(
-    world_model: JEPAWorldModel, positions: Positions, device: torch.device
+    world_model: JEPAWorldModel,
+    examples: OutcomeExamples,
+    device: torch.device,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Target-encoder latents: the space the predictor imagines in."""
-    features = torch.from_numpy(positions.features).to(device)
+    features = torch.from_numpy(examples.features).to(device)
     latents = world_model.encode_target(features)
-    labels = torch.from_numpy(
-        (positions.outcomes == Outcome.WHITE_WINS).astype(np.float32)
-    ).to(device)
+    labels = torch.from_numpy(examples.white_wins).to(device)
     return latents, labels

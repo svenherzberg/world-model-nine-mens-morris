@@ -15,9 +15,9 @@ from enum import IntEnum
 
 import numpy as np
 
-from .data import play_random_game
+from .data import Outcome, game_outcome, play_random_game
 from .encoding import encode_state
-from .game import FLYING_PIECES, GameState, Player, piece_count, winner
+from .game import FLYING_PIECES, GameState, Player, piece_count
 
 
 class Phase(IntEnum):
@@ -26,14 +26,6 @@ class Phase(IntEnum):
     PLACING = 0
     MOVING = 1
     FLYING = 2
-
-
-class Outcome(IntEnum):
-    """How the game a position comes from ended."""
-
-    WHITE_WINS = 0
-    BLACK_WINS = 1
-    UNDECIDED = 2  # cut off at the maximum number of plies
 
 
 @dataclass(frozen=True)
@@ -90,7 +82,7 @@ def collect_positions(
         steps = play_random_game(rng, max_plies)
         if not steps:
             continue
-        outcome = _outcome(steps[-1][2])
+        outcome = game_outcome(steps[-1][2])
         states = [state for state, _, _ in steps]
         if include_final:
             states.append(steps[-1][2])
@@ -209,15 +201,6 @@ def outcome_direction(
     weights = _ridge_fit(vectors[train], target.astype(float))
     scores = _with_bias(vectors[test]) @ weights
     return OutcomeDirection(scores=scores, outcomes=positions.outcomes[test])
-
-
-def _outcome(final_state: GameState) -> Outcome:
-    result = winner(final_state)
-    if result is Player.WHITE:
-        return Outcome.WHITE_WINS
-    if result is Player.BLACK:
-        return Outcome.BLACK_WINS
-    return Outcome.UNDECIDED
 
 
 def held_out_games(

@@ -3,16 +3,21 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from morris_world_model.cli import main
 from morris_world_model.data import (
+    Outcome,
+    concat_transitions,
+    game_outcome,
     generate_transitions,
     load_transitions,
+    outcome_examples,
     rollout_starts,
     save_transitions,
     split_by_game,
 )
-from morris_world_model.encoding import STATE_DIM
+from morris_world_model.encoding import STATE_DIM, decode_state
 
 
 def test_generated_transitions_have_consistent_shapes() -> None:
@@ -77,3 +82,44 @@ def test_rollout_windows_after_split() -> None:
 def test_rollout_windows_longer_than_data() -> None:
     data = generate_transitions(num_games=1, max_plies=5, seed=0)
     assert len(rollout_starts(data.game_ids, 10)) == 0
+
+
+def test_every_row_knows_how_its_game_ended() -> None:
+    data = generate_transitions(num_games=8, max_plies=200, seed=0)
+    for game in np.unique(data.game_ids):
+        rows = np.flatnonzero(data.game_ids == game)
+        assert len(set(data.outcomes[rows])) == 1
+        final = decode_state(data.next_states[rows[-1]])
+        assert game_outcome(final) == data.outcomes[rows[0]]
+
+
+def test_concat_keeps_games_apart() -> None:
+    first = generate_transitions(num_games=3, max_plies=30, seed=0)
+    second = generate_transitions(num_games=4, max_plies=30, seed=1)
+    both = concat_transitions([first, second])
+    assert len(both) == len(first) + len(second)
+    assert len(np.unique(both.game_ids)) == 7
+    assert len(rollout_starts(both.game_ids, 2)) == len(both) - 7
+
+
+def test_old_files_without_outcomes_are_rejected(tmp_path: Path) -> None:
+    data = generate_transitions(num_games=2, max_plies=20, seed=0)
+    path = tmp_path / "old.npz"
+    np.savez_compressed(
+        path,
+        states=data.states,
+        actions=data.actions,
+        next_states=data.next_states,
+        game_ids=data.game_ids,
+    )
+    with pytest.raises(ValueError, match="generate it again"):
+        load_transitions(path)
+
+
+def test_outcome_examples_add_the_final_positions() -> None:
+    data = generate_transitions(num_games=12, max_plies=200, seed=3)
+    examples = outcome_examples(data)
+    decided = data.outcomes != Outcome.UNDECIDED
+    decided_games = len(np.unique(data.game_ids[decided]))
+    assert len(examples.white_wins) == decided.sum() + decided_games
+    assert set(np.unique(examples.white_wins)) <= {0.0, 1.0}

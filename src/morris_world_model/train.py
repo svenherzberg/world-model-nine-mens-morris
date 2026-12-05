@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 import torch
 
 from .config import ModelConfig, TrainConfig
-from .data import load_transitions, split_by_game
+from .data import load_many, split_by_game
 from .device import resolve_device
 from .evaluation import successor_accuracy, validation_metrics
 from .losses import prediction_loss, variance_penalty
@@ -22,7 +23,7 @@ COLLAPSE_STD = 1e-2  # warn if the latents spread less than this
 
 
 def train(
-    data_path: Path,
+    data_paths: Sequence[Path],
     checkpoint_path: Path,
     model_config: ModelConfig,
     train_config: TrainConfig,
@@ -30,7 +31,7 @@ def train(
     torch.manual_seed(train_config.seed)
     device = resolve_device(train_config.device)
 
-    transitions = load_transitions(data_path)
+    transitions = load_many(data_paths)
     train_data, val_data = split_by_game(
         transitions, train_config.val_fraction, train_config.seed
     )

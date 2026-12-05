@@ -88,7 +88,7 @@ def _add_generate_command(commands: argparse._SubParsersAction) -> None:
 
 def _add_train_command(commands: argparse._SubParsersAction) -> None:
     train = commands.add_parser("train", help="train the world model")
-    train.add_argument("--data", type=Path, default=DEFAULT_DATA_PATH)
+    _add_data_argument(train)
     train.add_argument(
         "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
     )
@@ -122,7 +122,7 @@ def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
         "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
     )
     critic.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
-    critic.add_argument("--games", type=int, default=CriticConfig.num_games)
+    _add_data_argument(critic)
     critic.add_argument("--epochs", type=int, default=CriticConfig.epochs)
     critic.add_argument("--device", default=CriticConfig.device)
     critic.add_argument("--seed", type=int, default=CriticConfig.seed)
@@ -231,6 +231,16 @@ def _add_play_command(commands: argparse._SubParsersAction) -> None:
     )
 
 
+def _add_data_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--data",
+        type=Path,
+        nargs="+",
+        default=[DEFAULT_DATA_PATH],
+        help="one or more game files, e.g. random and teacher games",
+    )
+
+
 def _add_player_arguments(parser: argparse.ArgumentParser) -> None:
     """What the model needs to play: both networks and a lookahead."""
     parser.add_argument(
@@ -252,7 +262,8 @@ def _generate(args: argparse.Namespace) -> None:
 
 
 def _train(args: argparse.Namespace) -> None:
-    _require_file(args.data, "training data", "generate")
+    for path in args.data:
+        _require_file(path, "training data", "generate")
 
     # Imported here so that generating data works without PyTorch.
     from .train import train
@@ -272,19 +283,21 @@ def _train(args: argparse.Namespace) -> None:
 def _train_critic(args: argparse.Namespace) -> None:
     _require_file(args.checkpoint, "trained model", "train")
 
+    for path in args.data:
+        _require_file(path, "game data", "generate")
+
     from .critic import save_critic, train_critic
+    from .data import load_many
     from .device import resolve_device
     from .model import load_checkpoint
 
     device = resolve_device(args.device)
     critic_config = CriticConfig(
-        num_games=args.games,
-        epochs=args.epochs,
-        seed=args.seed,
-        device=args.device,
+        epochs=args.epochs, seed=args.seed, device=args.device
     )
     world_model = load_checkpoint(args.checkpoint, device)
-    critic = train_critic(world_model, critic_config, device)
+    games = load_many(args.data)
+    critic = train_critic(world_model, games, critic_config, device)
     save_critic(critic, critic_config, args.critic)
     logger.info("saved critic to %s", args.critic)
 

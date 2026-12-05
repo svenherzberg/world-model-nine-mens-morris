@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .analysis import Outcome, OutcomeDirection, Phase, Positions
+from .analysis import OutcomeDirection, Phase, Positions
+from .data import Outcome
 
 _PHASE_COLOURS = {
     Phase.PLACING: "#4C72B0",
