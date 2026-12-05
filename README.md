@@ -21,6 +21,17 @@ pip install -e ".[dev,viz]"   # viz: matplotlib, only for figures
 python -m morris_world_model play
 ```
 
+### Play in the browser, without installing anything
+
+`build-site` turns the game into a static site: the model runs in the
+visitor's browser with Python compiled to WebAssembly (Pyodide) and
+numpy, no server needed. GitHub Pages publishes it from `main`.
+
+```bash
+python -m morris_world_model build-site --out site
+python -m http.server --directory site   # then open localhost:8000
+```
+
 ### Run the experiments on your own machine
 
 Everything in `experiments/` also runs locally, on Linux or macOS,
@@ -308,6 +319,8 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Stronger player (branch `stronger-player`): 46% instead of 40%
       average against alpha-beta depth 1-3; sparring made it worse
       ([notes](developer-notes/2026-12-05-stronger-player.md))
+- [x] Browser demo on GitHub Pages: the model plays in the page
+      ([notes](developer-notes/2026-12-05-browser-demo.md))
 - [ ] Learn from games against people (step 2)
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
