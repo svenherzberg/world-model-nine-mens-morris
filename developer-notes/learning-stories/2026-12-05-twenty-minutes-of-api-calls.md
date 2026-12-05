@@ -54,9 +54,9 @@ world model fell to 74% and 72%. Half of that was its own search
 giving up on the right path too early; with a wider search it reached
 92% and 84%, still behind, still fifty times faster.
 
-So the talk's opening was backwards in its strongest form: on these
-puzzles the LLM is the better planner, and the world model the much
-cheaper one.
+So the strong form of the talk's opening claim did not survive the
+data, and the talk is better for it: on these puzzles the LLM is the
+better planner, and the world model the much cheaper one.
 
 ## What we take from it
 

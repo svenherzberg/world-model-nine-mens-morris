@@ -76,6 +76,9 @@ average for 4, 6 and 8 actions, at most 4,470.
 * **Speed:** with the default beam the world model is about 600 to
   700 times faster; with the widest beam still 50 to 70 times, on a
   laptop CPU against an API.
+* **Scale:** a 1.4 MB model trained in minutes against a frontier
+  LLM. The world model's weakness on long puzzles says something about
+  this small demo model, not about world models in general.
 
 ## Consequences
 
