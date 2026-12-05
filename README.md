@@ -155,6 +155,8 @@ saved to `results/llm_answers.jsonl`.
 python -m morris_world_model play
 ```
 
+![The board in the browser](docs/figures/play.png)
+
 Opens a board in your browser (local server on port 8000, standard
 library only). Place, move and take stones by clicking; legal points
 are marked, mills highlighted, the opponent's last move is traced.
