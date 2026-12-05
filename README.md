@@ -149,6 +149,21 @@ has no tools and cannot try moves out. Its answer is checked with the
 rules engine: parsed, every action legal, goal reached. All answers are
 saved to `results/llm_answers.jsonl`.
 
+## Live demo and fallback recording
+
+```bash
+python demo/talk_demo.py --pause            # step by step, Enter to go on
+python demo/talk_demo.py --skip-training    # use an already trained model
+```
+
+The demo generates games, trains, solves puzzles with a search trace
+and prints the latent-space probes. In case the live demo fails on
+stage, a recording of the same session is in
+[docs/recordings/](docs/recordings/): `demo.cast` plays back with
+`asciinema play docs/recordings/demo.cast` (install with
+`brew install asciinema`), `demo.txt` is the plain transcript.
+`--record <file.cast>` makes a new recording.
+
 ## Inside the latent space
 
 `latent` encodes positions from 200 new games and asks what the
@@ -174,6 +189,7 @@ src/morris_world_model/
 ├── puzzles.py     # start/goal puzzles and solution check
 ├── render.py      # boards and moves as text
 ├── demo.py        # planning demo
+├── recording.py   # records terminal sessions as asciicasts
 ├── analysis.py    # positions, PCA and linear probes (NumPy only)
 ├── plots.py       # figures (matplotlib)
 ├── latent.py      # latent-space report for a trained model
@@ -183,6 +199,8 @@ src/morris_world_model/
 └── cli.py         # command line: generate, train, plan, latent, llm
 tests/             # rules, encoding, data, rendering, model, planner
 experiments/       # reproducible experiment scripts
+demo/              # the live demo of the talk
+docs/              # example prompt, figures, demo recording
 developer-notes/   # what we learned along the way
 ```
 

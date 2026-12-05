@@ -32,7 +32,7 @@ where = ["src"]
 [tool.ruff]
 line-length = 79
 target-version = "py310"
-src = ["src", "tests"]
+src = ["src", "tests", "demo"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "N", "B", "UP", "SIM"]
