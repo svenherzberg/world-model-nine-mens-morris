@@ -133,7 +133,7 @@ def play_steps(
             break
         state = referee.state
         player = white if state.to_move is Player.WHITE else black
-        action = player.choose(state)
+        action = player.choose(state, referee)
         steps.append((state, action, referee.play(action)))
     return steps
 

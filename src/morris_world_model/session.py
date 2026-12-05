@@ -105,7 +105,7 @@ class GameSession:
         removal of a piece.
         """
         while not self.is_over() and self.state.to_move is not self.human:
-            action = self.opponent.choose(self.state)
+            action = self.opponent.choose(self.state, self.referee)
             self._apply(action)
             self.last_actions.append(action)
 

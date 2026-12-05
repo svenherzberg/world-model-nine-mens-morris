@@ -89,7 +89,7 @@ class _Shuffler:
     def __init__(self) -> None:
         self.forth = True
 
-    def choose(self, state: GameState) -> Action:
+    def choose(self, state: GameState, referee: object = None) -> Action:
         origin, target = (0, 9) if self.forth else (9, 0)
         self.forth = not self.forth
         return Action(ActionKind.MOVE, target, origin)

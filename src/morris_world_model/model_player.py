@@ -10,7 +10,11 @@ LeCun's recipe, applied to a two-player game:
 
 Nothing is looked up: the latents along the way are the predictor's
 imagination. The rules engine only acts as the referee. It lists the
-legal moves, says whose turn it is and whether the game is over.
+legal moves, says whose turn it is and whether the game is over: won,
+or drawn by the official rules (a position for the third time, 50
+moves without a mill). A draw is worth one half. The world model
+cannot learn the draw rules itself, because they depend on the course
+of the game, and it only ever sees the current position.
 """
 
 from __future__ import annotations
@@ -22,15 +26,9 @@ import torch
 
 from .critic import Critic
 from .encoding import action_to_id, encode_state
-from .game import (
-    Action,
-    GameState,
-    Player,
-    apply_action,
-    legal_actions,
-    winner,
-)
+from .game import Action, GameState, Player, legal_actions
 from .model import JEPAWorldModel
+from .referee import Referee
 
 
 class ModelOpponent:
@@ -56,12 +54,16 @@ class ModelOpponent:
         self._rng = np.random.default_rng(seed)
 
     @torch.no_grad()
-    def choose(self, state: GameState) -> Action:
+    def choose(
+        self, state: GameState, referee: Referee | None = None
+    ) -> Action:
+        # Search with a copy: the game's own referee stays untouched.
+        referee = Referee(state) if referee is None else referee.copy()
         me = state.to_move
         root = self.world_model.encoder(self._features(state))[0]
         actions = legal_actions(state)
         values = self._children_values(
-            state, root, actions, self.lookahead_turns, me
+            referee, root, actions, self.lookahead_turns, me
         )
         best = max(values)
         candidates = [
@@ -71,39 +73,48 @@ class ModelOpponent:
 
     def _value(
         self,
-        state: GameState,
+        referee: Referee,
         latent: torch.Tensor,
         turns_left: int,
         me: Player,
     ) -> float:
-        """How good ``state`` is for ``me``: 1 = certain win, 0 = loss."""
+        """How good the referee's position is for ``me``: 1 = win."""
+        state = referee.state
         actions = legal_actions(state)
-        values = self._children_values(state, latent, actions, turns_left, me)
+        values = self._children_values(
+            referee, latent, actions, turns_left, me
+        )
         return max(values) if state.to_move is me else min(values)
 
     def _children_values(
         self,
-        state: GameState,
+        referee: Referee,
         latent: torch.Tensor,
         actions: Sequence[Action],
         turns_left: int,
         me: Player,
     ) -> list[float]:
-        """Values of all actions in ``state``, imagined in one batch."""
+        """Values of all actions in the referee's position.
+
+        The positions after the actions are imagined in one batch.
+        """
+        state = referee.state
         imagined = self._imagine(latent, actions, state.to_move)
         values: dict[int, float] = {}
         leaves: list[int] = []
         for index, action in enumerate(actions):
-            child = apply_action(state, action)  # referee: turn, game over
-            result = winner(child)
-            if result is not None:
-                values[index] = 1.0 if result is me else 0.0
-                continue
+            child = referee.play(action)  # referee: turn, game over
+            final = _final_value(referee, me)
             turns = turns_left - (child.to_move is not state.to_move)
-            if turns == 0:
+            if final is not None:
+                values[index] = final
+            elif turns == 0:
                 leaves.append(index)
             else:
-                values[index] = self._value(child, imagined[index], turns, me)
+                values[index] = self._value(
+                    referee, imagined[index], turns, me
+                )
+            referee.undo()
         if leaves:
             judged = self._judge(imagined[leaves], me)
             for index, value in zip(leaves, judged, strict=True):
@@ -127,3 +138,13 @@ class ModelOpponent:
     def _features(self, state: GameState) -> torch.Tensor:
         features = torch.from_numpy(encode_state(state))
         return features.to(self.device).unsqueeze(0)
+
+
+def _final_value(referee: Referee, me: Player) -> float | None:
+    """The referee's verdict for ``me``, if the game is over."""
+    result = referee.winner()
+    if result is not None:
+        return 1.0 if result is me else 0.0
+    if referee.draw_reason() is not None:
+        return 0.5
+    return None

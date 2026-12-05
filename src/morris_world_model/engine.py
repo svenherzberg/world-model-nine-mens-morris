@@ -29,6 +29,7 @@ from .game import (
     legal_actions,
     piece_count,
 )
+from .referee import Referee
 
 # Evaluation weights, from White's point of view per feature difference.
 MATERIAL = 10.0  # a piece on the board or in hand
@@ -60,7 +61,13 @@ class AlphaBetaOpponent:
         self.name = f"alpha-beta depth {depth}"
         self._rng = np.random.default_rng(seed)
 
-    def choose(self, state: GameState) -> Action:
+    def choose(
+        self, state: GameState, referee: Referee | None = None
+    ) -> Action:
+        """The engine ignores the referee: it knows no draw rules.
+
+        So it stays the same yardstick it was before they existed.
+        """
         actions = legal_actions(state)
         if self._rng.random() < self.epsilon:
             return actions[self._rng.integers(len(actions))]

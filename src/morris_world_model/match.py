@@ -11,6 +11,7 @@ import numpy as np
 from .data import play_steps
 from .game import Action, GameState, Player, initial_state, winner
 from .opponents import Opponent
+from .referee import Referee
 
 logger = logging.getLogger(__name__)
 
@@ -61,9 +62,11 @@ class _Timed:
         self.name = player.name
         self._seconds = seconds
 
-    def choose(self, state: GameState) -> Action:
+    def choose(
+        self, state: GameState, referee: Referee | None = None
+    ) -> Action:
         start = time.perf_counter()
-        action = self.player.choose(state)
+        action = self.player.choose(state, referee)
         self._seconds.append(time.perf_counter() - start)
         return action
 
