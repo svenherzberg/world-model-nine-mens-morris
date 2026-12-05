@@ -5,6 +5,7 @@ Usage::
     python -m morris_world_model generate   # record self-play games
     python -m morris_world_model train      # train the world model
     python -m morris_world_model plan       # solve planning puzzles
+    python -m morris_world_model latent     # inspect the latent space
 """
 
 from __future__ import annotations
@@ -17,7 +18,9 @@ from pathlib import Path
 from .config import (
     DEFAULT_CHECKPOINT_PATH,
     DEFAULT_DATA_PATH,
+    DEFAULT_FIGURE_PATH,
     DataConfig,
+    LatentConfig,
     ModelConfig,
     PlanConfig,
     TrainConfig,
@@ -36,13 +39,19 @@ def build_parser() -> argparse.ArgumentParser:
     _add_generate_command(commands)
     _add_train_command(commands)
     _add_plan_command(commands)
+    _add_latent_command(commands)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     args = build_parser().parse_args(argv)
-    handlers = {"generate": _generate, "train": _train, "plan": _plan}
+    handlers = {
+        "generate": _generate,
+        "train": _train,
+        "plan": _plan,
+        "latent": _latent,
+    }
     handlers[args.command](args)
 
 
@@ -121,6 +130,27 @@ def _add_plan_command(commands: argparse._SubParsersAction) -> None:
     plan.add_argument("--seed", type=int, default=PlanConfig.seed)
 
 
+def _add_latent_command(commands: argparse._SubParsersAction) -> None:
+    latent = commands.add_parser(
+        "latent", help="probe and plot the latent space of a trained model"
+    )
+    latent.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    latent.add_argument("--games", type=int, default=LatentConfig.num_games)
+    latent.add_argument(
+        "--figure",
+        type=Path,
+        default=DEFAULT_FIGURE_PATH,
+        help="where to save the plot (needs matplotlib)",
+    )
+    latent.add_argument(
+        "--no-figure", action="store_true", help="only print the probes"
+    )
+    latent.add_argument("--device", default=LatentConfig.device)
+    latent.add_argument("--seed", type=int, default=LatentConfig.seed)
+
+
 def _generate(args: argparse.Namespace) -> None:
     transitions = generate_transitions(args.games, args.max_plies, args.seed)
     save_transitions(transitions, args.out)
@@ -161,6 +191,20 @@ def _plan(args: argparse.Namespace) -> None:
         seed=args.seed,
     )
     run_planning_demo(args.checkpoint, plan_config)
+
+
+def _latent(args: argparse.Namespace) -> None:
+    _require_file(args.checkpoint, "trained model", "train")
+
+    from .latent import run_latent_analysis
+
+    latent_config = LatentConfig(
+        num_games=args.games,
+        seed=args.seed,
+        figure=None if args.no_figure else args.figure,
+        device=args.device,
+    )
+    run_latent_analysis(args.checkpoint, latent_config)
 
 
 def _require_file(path: Path, what: str, command: str) -> None:

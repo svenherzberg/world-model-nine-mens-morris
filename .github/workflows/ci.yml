@@ -18,7 +18,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]"
+          pip install -e ".[dev,viz]"
 
       - name: Lint
         run: |
@@ -33,3 +33,10 @@ jobs:
           python -m morris_world_model generate
           python -m morris_world_model train
           python -m morris_world_model plan --show 2 --trace 3
+          python -m morris_world_model latent
+
+      - name: Upload figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: figures
+          path: figures/

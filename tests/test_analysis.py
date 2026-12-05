@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from conftest import make_state
+from morris_world_model.analysis import (
+    Outcome,
+    Phase,
+    collect_positions,
+    game_phase,
+    material,
+    pca_2d,
+    probe,
+)
+from morris_world_model.game import Player
+
+
+def test_game_phase_and_material() -> None:
+    placing = make_state(white=[0], black=[1], in_hand=(8, 8))
+    moving = make_state(white=[0, 1, 2, 3], black=[9, 10, 11])
+    flying = make_state(white=[0, 1, 2], black=[9, 10, 11, 12])
+    assert game_phase(placing) is Phase.PLACING
+    assert game_phase(moving) is Phase.MOVING
+    assert game_phase(flying) is Phase.FLYING
+    assert material(moving) == 1
+    assert material(make_state([0], [1], Player.BLACK, (8, 6))) == 2
+
+
+def test_collect_positions_is_consistent() -> None:
+    positions = collect_positions(
+        num_games=10, max_plies=60, max_positions=300, seed=1
+    )
+    n = len(positions)
+    assert 0 < n <= 300
+    assert positions.features.shape[0] == n
+    assert set(np.unique(positions.phases)) <= set(Phase)
+    assert set(np.unique(positions.outcomes)) <= set(Outcome)
+
+
+def test_pca_finds_the_main_direction() -> None:
+    rng = np.random.default_rng(0)
+    line = rng.normal(size=(200, 1)) * np.array([[3.0, 0.0, 0.0]])
+    noise = rng.normal(scale=0.01, size=(200, 3))
+    points, share = pca_2d(line + noise)
+    assert points.shape == (200, 2)
+    assert share[0] > 0.99
+
+
+def test_probes_read_properties_off_the_raw_features() -> None:
+    positions = collect_positions(
+        num_games=40, max_plies=120, max_positions=3000, seed=2
+    )
+    results = probe(positions.features, positions)
+    # Phase and material are linear functions of the encoded state.
+    assert results.phase_accuracy > 0.9
+    assert results.material_r2 > 0.99
+    assert 0.0 <= results.outcome_accuracy <= 1.0
+
+
+def test_plot_latent_space(tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
+    from morris_world_model.plots import plot_latent_space
+
+    positions = collect_positions(
+        num_games=5, max_plies=60, max_positions=200, seed=1
+    )
+    points, share = pca_2d(positions.features)
+    path = tmp_path / "latent.png"
+    plot_latent_space(points, share, positions, path, title="test")
+    assert path.stat().st_size > 0

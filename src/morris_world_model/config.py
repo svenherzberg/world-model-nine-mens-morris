@@ -9,6 +9,7 @@ from .encoding import NUM_ACTIONS, STATE_DIM
 
 DEFAULT_DATA_PATH = Path("data/transitions.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
+DEFAULT_FIGURE_PATH = Path("figures/latent_space.png")
 
 
 @dataclass(frozen=True)
@@ -56,4 +57,14 @@ class PlanConfig:
     show_failures: bool = False  # also print every failed puzzle
     trace: int = 0  # best candidates per search depth in printed puzzles
     seed: int = 0
+    device: str = "auto"
+
+
+@dataclass(frozen=True)
+class LatentConfig:
+    num_games: int = 200  # new games, not seen in training
+    max_plies: int = 200
+    max_positions: int = 5000
+    seed: int = 1  # training data uses seed 0
+    figure: Path | None = DEFAULT_FIGURE_PATH  # None: no figure
     device: str = "auto"

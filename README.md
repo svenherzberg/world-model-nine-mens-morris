@@ -17,7 +17,7 @@ Requires Python 3.10 or newer.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,viz]"   # viz: matplotlib, only for figures
 
 # 1. Record 1,000 random self-play games (a few seconds)
 python -m morris_world_model generate
@@ -27,6 +27,9 @@ python -m morris_world_model train
 
 # 3. Let the model solve planning puzzles
 python -m morris_world_model plan
+
+# 4. Look inside the latent space (writes figures/latent_space.png)
+python -m morris_world_model latent
 
 # Run the tests
 pytest
@@ -130,6 +133,12 @@ distance of the known solution shows how well the model imagines it:
 if a wrong plan looks closer than the right one, the model is wrong,
 not the search.
 
+`latent` encodes positions from 200 new games and asks what the
+latent space knows. Linear probes try to read the game phase, the
+material balance and the eventual winner off the latents, compared
+with the same probes on the raw input. The figure shows a 2D PCA
+projection of the latents, coloured by these three properties.
+
 ## Project structure
 
 ```
@@ -147,8 +156,11 @@ src/morris_world_model/
 ├── puzzles.py     # start/goal puzzles and solution check
 ├── render.py      # boards and moves as text
 ├── demo.py        # planning demo
+├── analysis.py    # positions, PCA and linear probes (NumPy only)
+├── plots.py       # figures (matplotlib)
+├── latent.py      # latent-space report for a trained model
 ├── device.py      # CPU / CUDA / MPS selection
-└── cli.py         # command line: generate, train, plan
+└── cli.py         # command line: generate, train, plan, latent
 tests/             # rules, encoding, data, rendering, model, planner
 experiments/       # reproducible experiment scripts
 developer-notes/   # what we learned along the way
