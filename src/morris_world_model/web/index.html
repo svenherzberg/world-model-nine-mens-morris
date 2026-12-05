@@ -237,6 +237,7 @@
   </section>
 </main>
 
+<!-- browser demo: scripts -->
 <script>
 "use strict";
 
@@ -269,7 +270,12 @@ let selected = null;      // own stone picked for a move
 let busy = false;         // waiting for the server or animating
 
 // --------------------------------------------------------------------- api
+// The browser demo (static_site.py) runs the game in this page; else a
+// local server (`python -m morris_world_model play`) answers.
+const inBrowser = window.morrisBrowser;
+
 async function call(path, body) {
+  if (inBrowser) return inBrowser.call(path, body);
   const options = body === undefined ? {} : {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -288,8 +294,9 @@ async function update(path, body, reset = false) {
     const next = await call(path, body);
     await replay(next, reset);
   } catch (error) {
-    setMessage("That did not work: " + error.message,
-               "Is `python -m morris_world_model play` still running?");
+    setMessage("That did not work: " + error.message, inBrowser
+      ? inBrowser.hint
+      : "Is `python -m morris_world_model play` still running?");
   } finally {
     busy = false;
     draw();
@@ -584,13 +591,17 @@ document.getElementById("numbers").onchange = (event) =>
   board.classList.toggle("hide-numbers", !event.target.checked);
 
 drawLines();
+if (inBrowser) setMessage(...inBrowser.loading);
 call("/api/state").then((state) => {
   game = state;
   shown = state.board.slice();
   shownMoves = state.history.length;
   draw();
-}).catch(() => setMessage("Could not reach the game server.",
-  "Start it with `python -m morris_world_model play`."));
+}).catch((error) => setMessage(inBrowser
+  ? "Could not start the model: " + error.message
+  : "Could not reach the game server.", inBrowser
+  ? inBrowser.hint
+  : "Start it with `python -m morris_world_model play`."));
 </script>
 </body>
 </html>

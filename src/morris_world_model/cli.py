@@ -65,6 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_llm_command(commands)
     _add_match_command(commands)
     _add_play_command(commands)
+    _add_build_site_command(commands)
     return parser
 
 
@@ -82,6 +83,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "llm": _llm,
         "match": _match,
         "play": _play,
+        "build-site": _build_site,
     }
     handlers[args.command](args)
 
@@ -343,6 +345,18 @@ def _add_play_command(commands: argparse._SubParsersAction) -> None:
     )
 
 
+def _add_build_site_command(commands: argparse._SubParsersAction) -> None:
+    site = commands.add_parser(
+        "build-site",
+        help="build the browser demo: a static site, no server needed",
+    )
+    site.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    site.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
+    site.add_argument("--out", type=Path, default=Path("site"))
+
+
 def _add_data_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--data",
@@ -571,6 +585,26 @@ def _play(args: argparse.Namespace) -> None:
     if args.opponent == "model":
         make_opponent = _model_player_factory(args, "cpu")
     serve(make_opponent, args.port, open_browser=not args.no_browser)
+
+
+def _build_site(args: argparse.Namespace) -> None:
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
+
+    from .critic import load_critic
+    from .model import load_checkpoint
+    from .static_site import build_site
+    from .torch_networks import export_numpy
+
+    networks = args.out / "networks.npz"
+    export_numpy(load_checkpoint(checkpoint), load_critic(critic), networks)
+    for path in build_site(args.out, networks):
+        logger.info("wrote %s (%d KB)", path, path.stat().st_size // 1024)
+    logger.info(
+        "serve it with: python -m http.server --directory %s", args.out
+    )
 
 
 def _model_player_factory(

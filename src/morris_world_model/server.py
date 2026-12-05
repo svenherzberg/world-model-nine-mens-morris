@@ -1,11 +1,8 @@
 """Local web server: play Nine Men's Morris against a computer opponent.
 
 Standard library only. The page (``web/index.html``) talks to a small
-JSON API:
-
-* ``GET  /api/state``  the current game
-* ``POST /api/new``    ``{"human": "white" | "black"}`` starts a game
-* ``POST /api/move``   ``{"kind": ..., "origin": ..., "target": ...}``
+JSON API (``api.py``): ``GET /api/state``, ``POST /api/new`` and
+``POST /api/move``.
 
 One game at a time: this is a demo for one person at one laptop.
 """
@@ -20,15 +17,14 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib import resources
 
-from .game import Player
+from .api import GameApi
 from .opponents import Opponent
-from .session import GameSession, action_from_json
 
 logger = logging.getLogger(__name__)
 
 
 class GameServer(HTTPServer):
-    """An HTTP server that owns one game session."""
+    """An HTTP server that owns one game."""
 
     def __init__(
         self,
@@ -36,8 +32,7 @@ class GameServer(HTTPServer):
         make_opponent: Callable[[], Opponent],
     ):
         super().__init__(address, _Handler)
-        self.make_opponent = make_opponent
-        self.session = GameSession.start(make_opponent(), Player.WHITE)
+        self.api = GameApi(make_opponent)
 
     @property
     def url(self) -> str:
@@ -55,27 +50,20 @@ class _Handler(BaseHTTPRequestHandler):
             page = resources.files(__package__).joinpath("web/index.html")
             self._send(HTTPStatus.OK, page.read_bytes(), "text/html")
         elif self.path == "/api/state":
-            self._send_json(self.server.session.snapshot())
+            self._send_json(self.server.api.handle(self.path))
         else:
             self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path not in ("/api/new", "/api/move"):
+            self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
+            return
         try:
-            body = self._read_json()
-            if self.path == "/api/new":
-                human = Player[str(body.get("human", "white")).upper()]
-                self.server.session = GameSession.start(
-                    self.server.make_opponent(), human
-                )
-            elif self.path == "/api/move":
-                self.server.session.play(action_from_json(body))
-            else:
-                self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
-                return
+            snapshot = self.server.api.handle(self.path, self._read_json())
         except (KeyError, ValueError) as error:
             self._send_json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
             return
-        self._send_json(self.server.session.snapshot())
+        self._send_json(snapshot)
 
     def log_message(self, format: str, *args: object) -> None:
         logger.debug(format, *args)
