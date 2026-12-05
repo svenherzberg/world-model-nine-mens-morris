@@ -168,6 +168,13 @@ def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
         action="store_true",
         help="games without a winner count as 1/2 instead of not at all",
     )
+    critic.add_argument(
+        "--imagined-steps",
+        type=int,
+        default=CriticConfig.imagined_steps,
+        help="also train on positions imagined up to this many actions "
+        "ahead, as the search sees them (0: off)",
+    )
     critic.add_argument("--device", default=CriticConfig.device)
     critic.add_argument("--seed", type=int, default=CriticConfig.seed)
 
@@ -381,6 +388,7 @@ def _train_critic(args: argparse.Namespace) -> None:
     critic_config = CriticConfig(
         hidden_dim=args.hidden_dim,
         draws=args.draws,
+        imagined_steps=args.imagined_steps,
         epochs=args.epochs,
         seed=args.seed,
         device=args.device,

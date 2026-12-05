@@ -37,6 +37,14 @@ def test_critic_trains_and_round_trips(tmp_path: Path) -> None:
     assert torch.allclose(loaded.white_score(latents), probabilities)
 
 
+def test_critic_trains_on_imagined_positions() -> None:
+    world_model = JEPAWorldModel(SMALL)
+    games = generate_transitions(num_games=20, max_plies=150)
+    config = CriticConfig(hidden_dim=8, epochs=1, imagined_steps=3)
+    critic = train_critic(world_model, games, config, torch.device("cpu"))
+    assert critic.white_score(torch.randn(3, SMALL.latent_dim)).shape == (3,)
+
+
 def test_critic_trains_with_draws_as_half() -> None:
     world_model = JEPAWorldModel(SMALL)
     games = generate_transitions(num_games=20, max_plies=40)

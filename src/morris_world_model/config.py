@@ -71,6 +71,9 @@ class CriticConfig:
     hidden_dim: int = 64
     # Games without a winner: one half for each side, or left out.
     draws: bool = False
+    # Also train on positions imagined 1 to this many actions ahead of
+    # a real one, as the search sees them. 0: real positions only.
+    imagined_steps: int = 0
     epochs: int = 30
     batch_size: int = 512
     learning_rate: float = 1e-3
