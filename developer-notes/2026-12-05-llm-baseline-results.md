@@ -48,11 +48,43 @@ both time per puzzle and tokens are measured.
   imagines a wrong position closer to the goal), the same kind as in
   the [horizon-2 story](learning-stories/2026-12-05-the-model-knew-where-but-not-who.md).
 
+## Longer puzzles: the LLM does not break down
+
+`experiments/llm_long.sh` (run `47561760631`) and
+`experiments/beam_long.sh` (run `47564848786`), branch
+`llm-comparison`: 50 puzzles each with 4, 6 and 8 actions between
+start and goal, the same for both; the LLM may write up to 16,000
+tokens. Time per puzzle measured directly now.
+
+| Actions | World model (beam 64) | beam 256 | beam 1024 | LLM |
+|--------:|----------------------:|---------:|----------:|----:|
+| 4       | 96% · 10 ms           |          |           | 98% · 7.4 s |
+| 6       | 74% · 18 ms           | 90% · 54 ms | 92% · 177 ms | 98% · 12.5 s |
+| 8       | 72% · 26 ms           | 82% · 83 ms | 84% · 308 ms | 92% · 16.0 s |
+
+LLM tokens per puzzle: about 1,220 in; 930, 1,600 and 2,070 out on
+average for 4, 6 and 8 actions, at most 4,470.
+
+* **The LLM is better at long puzzles** and stays above 90%. Every one
+  of its failures is an illegal move (1, 1 and 4): it occasionally
+  believes a move is allowed that is not. The world model's planner
+  only ever tries legal moves, because the referee lists them.
+* **Half of the world model's failures were its search, not its
+  imagination:** a wider beam takes it from 74% to 92% (6 actions) and
+  from 72% to 84% (8 actions). What remains are model errors: over
+  eight steps, small errors of imagination add up.
+* **Speed:** with the default beam the world model is about 600 to
+  700 times faster; with the widest beam still 50 to 70 times, on a
+  laptop CPU against an API.
+
 ## Consequences
 
 * **Proposal (before 20 December):** drop "cannot" and "structural
-  limitation". A framing the data supports: *both can plan; an LLM
-  plans by writing about the future, a world model by simulating it,
-  more than a hundred times faster, on a laptop.*
-* **Next:** longer horizons (4, 6, 8), to see whether and where the
-  LLM's planning in text breaks down, with time and tokens measured.
+  limitation". A framing the data supports: *both can plan. An LLM
+  plans by writing about the future: accurate, but seconds and
+  thousands of tokens per plan. A world model plans by simulating
+  it: milliseconds on a laptop, a megabyte of weights.* When to use
+  which is then a question of how many plans you need, how fast, and
+  where they must run: a game engine or a robot that evaluates
+  thousands of futures per decision cannot wait seconds for each.
+* Learning story: [Twenty minutes of API calls](learning-stories/2026-12-05-twenty-minutes-of-api-calls.md).
