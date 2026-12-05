@@ -34,6 +34,8 @@ jobs:
           python -m morris_world_model train
           python -m morris_world_model plan --show 2 --trace 3
           python -m morris_world_model latent
+          python -m morris_world_model train-critic
+          python -m morris_world_model match --games 4
 
       - name: Upload figures
         uses: actions/upload-artifact@v4
@@ -66,3 +68,5 @@ jobs:
           python -m morris_world_model train --epochs 2
           python -m morris_world_model plan --puzzles 5 --show 1
           python -m morris_world_model latent --games 20
+          python -m morris_world_model train-critic --games 50 --epochs 2
+          python -m morris_world_model match --games 2
