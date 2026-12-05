@@ -4,6 +4,14 @@ What we learned while building this, in the order we learned it:
 decisions, surprises, failed ideas and open questions. These notes are
 raw material for the talk and a memory aid for later.
 
+Two kinds of text live here:
+
+* **Notes** (this folder): short, factual records of one observation
+  each, with numbers and commits.
+* **Learning stories** (`learning-stories/`): the bigger lessons told
+  as a story, from the first clue to what we learned. Written for the
+  talk and for anyone who wants the "why" without reading every note.
+
 ## Conventions
 
 * One file per insight, named `YYYY-MM-DD-short-title.md`, so the files
@@ -35,3 +43,9 @@ Open questions
 | 2026-12-05 | [Why the planner fails: the model, not the search](2026-12-05-planner-failures.md) |
 | 2026-12-05 | [Multi-step training: fewer planner failures, stable training](2026-12-05-multi-step-training.md) |
 | 2026-12-05 | [Horizon-2 failures: the model swapped the colours](2026-12-05-horizon-2-failures.md) |
+
+## Learning stories
+
+| Date       | Story |
+|------------|-------|
+| 2026-12-05 | [The model knew where, but not who](learning-stories/2026-12-05-the-model-knew-where-but-not-who.md) |
