@@ -63,5 +63,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Until Pages is switched on (Settings -> Pages -> Source: GitHub
+      # Actions), publishing would fail: skip it instead.
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" > /dev/null; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "GitHub Pages is not switched on yet: not publishing."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - id: deployment
+        if: steps.pages.outputs.enabled == 'true'
         uses: actions/deploy-pages@v4
