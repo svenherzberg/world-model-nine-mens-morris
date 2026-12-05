@@ -6,12 +6,14 @@ Usage::
     python -m morris_world_model train      # train the world model
     python -m morris_world_model plan       # solve planning puzzles
     python -m morris_world_model latent     # inspect the latent space
+    python -m morris_world_model llm        # same puzzles for an LLM
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from .config import (
     DEFAULT_FIGURE_PATH,
     DataConfig,
     LatentConfig,
+    LlmConfig,
     ModelConfig,
     PlanConfig,
     TrainConfig,
@@ -40,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_train_command(commands)
     _add_plan_command(commands)
     _add_latent_command(commands)
+    _add_llm_command(commands)
     return parser
 
 
@@ -51,6 +55,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "train": _train,
         "plan": _plan,
         "latent": _latent,
+        "llm": _llm,
     }
     handlers[args.command](args)
 
@@ -151,6 +156,26 @@ def _add_latent_command(commands: argparse._SubParsersAction) -> None:
     latent.add_argument("--seed", type=int, default=LatentConfig.seed)
 
 
+def _add_llm_command(commands: argparse._SubParsersAction) -> None:
+    llm = commands.add_parser(
+        "llm", help="let an LLM solve the same puzzles (needs an API key)"
+    )
+    llm.add_argument("--model", default=LlmConfig.model)
+    llm.add_argument(
+        "--horizons", type=int, nargs="+", default=list(LlmConfig.horizons)
+    )
+    llm.add_argument("--puzzles", type=int, default=LlmConfig.num_puzzles)
+    llm.add_argument("--max-tokens", type=int, default=LlmConfig.max_tokens)
+    llm.add_argument(
+        "--show",
+        type=int,
+        default=LlmConfig.show,
+        help="answers printed in full per horizon",
+    )
+    llm.add_argument("--answers", type=Path, default=LlmConfig.answers)
+    llm.add_argument("--seed", type=int, default=LlmConfig.seed)
+
+
 def _generate(args: argparse.Namespace) -> None:
     transitions = generate_transitions(args.games, args.max_plies, args.seed)
     save_transitions(transitions, args.out)
@@ -205,6 +230,26 @@ def _latent(args: argparse.Namespace) -> None:
         device=args.device,
     )
     run_latent_analysis(args.checkpoint, latent_config)
+
+
+def _llm(args: argparse.Namespace) -> None:
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise SystemExit("Set ANTHROPIC_API_KEY to use the LLM baseline.")
+
+    from .llm_baseline import run_llm_baseline
+    from .llm_client import AnthropicClient
+
+    llm_config = LlmConfig(
+        model=args.model,
+        horizons=tuple(args.horizons),
+        num_puzzles=args.puzzles,
+        seed=args.seed,
+        max_tokens=args.max_tokens,
+        show=args.show,
+        answers=args.answers,
+    )
+    client = AnthropicClient(llm_config.model, llm_config.max_tokens)
+    run_llm_baseline(llm_config, client)
 
 
 def _require_file(path: Path, what: str, command: str) -> None:

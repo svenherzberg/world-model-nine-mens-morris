@@ -25,13 +25,25 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e .
+          pip install -e ".[viz,llm]"
 
       - name: Run experiment
         env:
           SCRIPT: ${{ inputs.script }}
+          # Only needed by experiments that call an LLM.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           case "$SCRIPT" in
             */* | .*) echo "script must be a file name in experiments/"; exit 1 ;;
           esac
           bash "experiments/$SCRIPT"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            results/
+            figures/
+          if-no-files-found: ignore

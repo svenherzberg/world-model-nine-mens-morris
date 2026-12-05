@@ -128,10 +128,28 @@ Planning prints the start and goal board, the known solution, the
 model's plan and whether the plan reaches the goal. With `--trace 3`
 it also shows the three best imagined sequences at every search depth
 and marks those that really reach the goal; `--show-failures` prints
-every failed puzzle with the position the plan really ends in. The imagined
-distance of the known solution shows how well the model imagines it:
-if a wrong plan looks closer than the right one, the model is wrong,
-not the search.
+every failed puzzle with the position the plan really ends in.
+
+The imagined distance of the known solution shows how well the model
+imagines it: if a wrong plan looks closer than the right one, the
+model is wrong, not the search.
+
+## Comparing with an LLM
+
+```bash
+pip install -e ".[llm]"
+export ANTHROPIC_API_KEY=...
+python -m morris_world_model llm --puzzles 20
+```
+
+`llm` gives an LLM exactly the planning demo's puzzles: the rules, the
+point numbering, start and goal position as text (see
+[docs/llm-prompt-example.txt](docs/llm-prompt-example.txt)). The LLM
+has no tools and cannot try moves out. Its answer is checked with the
+rules engine: parsed, every action legal, goal reached. All answers are
+saved to `results/llm_answers.jsonl`.
+
+## Inside the latent space
 
 `latent` encodes positions from 200 new games and asks what the
 latent space knows. Linear probes try to read the game phase, the
@@ -159,8 +177,10 @@ src/morris_world_model/
 ├── analysis.py    # positions, PCA and linear probes (NumPy only)
 ├── plots.py       # figures (matplotlib)
 ├── latent.py      # latent-space report for a trained model
+├── llm_baseline.py  # the same puzzles for an LLM: prompt, parsing, check
+├── llm_client.py  # Anthropic API access
 ├── device.py      # CPU / CUDA / MPS selection
-└── cli.py         # command line: generate, train, plan, latent
+└── cli.py         # command line: generate, train, plan, latent, llm
 tests/             # rules, encoding, data, rendering, model, planner
 experiments/       # reproducible experiment scripts
 developer-notes/   # what we learned along the way

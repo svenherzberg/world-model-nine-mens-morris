@@ -10,6 +10,7 @@ from .encoding import NUM_ACTIONS, STATE_DIM
 DEFAULT_DATA_PATH = Path("data/transitions.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
 DEFAULT_FIGURE_PATH = Path("figures/latent_space.png")
+DEFAULT_ANSWERS_PATH = Path("results/llm_answers.jsonl")
 
 
 @dataclass(frozen=True)
@@ -68,3 +69,17 @@ class LatentConfig:
     seed: int = 1  # training data uses seed 0
     figure: Path | None = DEFAULT_FIGURE_PATH  # None: no figure
     device: str = "auto"
+
+
+@dataclass(frozen=True)
+class LlmConfig:
+    model: str = "claude-sonnet-5-5"
+    horizons: tuple[int, ...] = (1, 2, 3)
+    num_puzzles: int = 100
+    # Same seed and opening depth as PlanConfig: the LLM gets exactly the
+    # puzzles the world model solves.
+    max_opening_plies: int = PlanConfig.max_opening_plies
+    seed: int = PlanConfig.seed
+    max_tokens: int = 4096
+    show: int = 2  # answers printed in full per horizon
+    answers: Path = DEFAULT_ANSWERS_PATH
