@@ -50,6 +50,8 @@ Open questions
 | 2026-12-05 | [Preparing the demo: macOS, recording, and small traps](2026-12-05-talk-infrastructure.md) |
 | 2026-12-05 | [Playing to win: what is missing, and how LeCun would add it](2026-12-05-playing-to-win.md) |
 | 2026-12-05 | [The world model as a player: why this way, first results, next steps](2026-12-05-world-model-as-player.md) |
+| 2026-12-05 | [An engine as teacher and benchmark: design](2026-12-05-engine-and-teacher.md) |
+| 2026-12-05 | [The ladder: where the model stands, and what teacher games bring](2026-12-05-teacher-ladder.md) |
 
 ## Learning stories
 
