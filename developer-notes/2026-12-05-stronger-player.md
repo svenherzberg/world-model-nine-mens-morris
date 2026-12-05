@@ -154,6 +154,13 @@ Networks or quiescence? `experiments/depth3_ablation.sh` and
   (tied with 1, ahead against depth 2, the main benchmark). It is the
   default of `play` and `match` on this branch now.
 
+With main's networks, quiescence hurts even against depth 2
+(`experiments/quiescence.sh`, run `47531056066`, stopped after the
+lookahead-2 rows): 17% without, 11% with quiescence 2 or 4, 16% with
+lookahead 1 and quiescence 2. Looking further along captures is only
+as good as the critic that judges where they end: with the weaker
+critic it misleads, with the better one it helps.
+
 How many distinct games such a match really contains is an open
 question: no random opening moves, so variety comes only from the
 engine breaking ties at random. Quiescence 1 and 2 produced exactly
