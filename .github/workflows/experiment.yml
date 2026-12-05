@@ -29,14 +29,21 @@ jobs:
           pip install -e ".[viz,llm]"
 
       # Random and teacher games depend only on the code that plays
-      # them; the teacher games alone take half an hour to generate.
+      # them and on their settings; the teacher games alone take half
+      # an hour to generate. config.py holds many other settings too,
+      # so the key uses the two that matter, not the whole file.
+      - name: Describe the generated games
+        run: |
+          python -c "from morris_world_model.config import DataConfig, TeacherConfig as T; print(DataConfig()); print(T())" > games-config.txt
+          cat games-config.txt
+
       - name: Reuse generated games
         uses: actions/cache@v4
         with:
           path: |
             data/transitions.npz
             data/teacher.npz
-          key: games-${{ hashFiles('src/morris_world_model/game.py', 'src/morris_world_model/referee.py', 'src/morris_world_model/engine.py', 'src/morris_world_model/teacher.py', 'src/morris_world_model/data.py', 'src/morris_world_model/opponents.py', 'src/morris_world_model/config.py', 'src/morris_world_model/encoding.py') }}
+          key: games-${{ hashFiles('games-config.txt', 'src/morris_world_model/game.py', 'src/morris_world_model/referee.py', 'src/morris_world_model/engine.py', 'src/morris_world_model/teacher.py', 'src/morris_world_model/data.py', 'src/morris_world_model/opponents.py', 'src/morris_world_model/encoding.py') }}
 
       - name: Run experiment
         env:
