@@ -65,3 +65,4 @@ Open questions
 |------------|-------|
 | 2026-12-05 | [The model knew where, but not who](learning-stories/2026-12-05-the-model-knew-where-but-not-who.md) |
 | 2026-12-05 | [The opponent nobody trained for](learning-stories/2026-12-05-the-opponent-nobody-trained-for.md) |
+| 2026-12-05 | [Twenty minutes of API calls](learning-stories/2026-12-05-twenty-minutes-of-api-calls.md) |
