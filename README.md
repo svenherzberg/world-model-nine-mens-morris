@@ -2,13 +2,11 @@
 
 A minimal world model in PyTorch, based on Meta's Joint Embedding
 Predictive Architecture (JEPA). It learns how the board of Nine Men's
-Morris changes after a move, without ever being told the rules, and
-uses that model to plan its way to a goal position.
+Morris changes after a move, without ever being told the rules, uses
+that model to plan its way to a goal position, and plays against you
+in the browser.
 
 Companion code for a talk submitted to PyCon DE 2027.
-
-> **Work in progress.** Data generation, model, training and a first
-> planner are in place.
 
 ## Quickstart
 
@@ -19,6 +17,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev,viz]"   # viz: matplotlib, only for figures
 
+# Play against the model right away: trained networks are included
+python -m morris_world_model play
+```
+
+### Train your own
+
+Your own checkpoints in `checkpoints/` take precedence over the
+included networks.
+
+```bash
 # 1. Record 1,000 random self-play games (a few seconds)
 python -m morris_world_model generate
 
@@ -162,8 +170,10 @@ library only). Place, move and take stones by clicking; legal points
 are marked, mills highlighted, the opponent's last move is traced.
 Start a new game as White or Black.
 
-The opponent is the world model. It needs a critic first, a small
-network that learned from game outcomes who is likely to win:
+The opponent is the world model with a critic, a small network that
+learned from game outcomes who is likely to win. Both are included
+(`src/morris_world_model/pretrained/`, see the README there). To train
+your own critic:
 
 ```bash
 python -m morris_world_model teacher        # engine games to learn from
@@ -178,8 +188,9 @@ of yours, assumes you pick the reply that is worst for it, and judges
 the imagined positions with the critic: planning with a world model
 and a critic, as in LeCun's architecture, no reinforcement learning.
 The rules engine only referees (legal moves, whose turn, game over).
-Expect a modest player: with teacher games it holds a one-move
-alpha-beta engine even, and loses to deeper search.
+Expect a modest player: it scores about half the points against a
+one-move alpha-beta engine and loses to deeper search
+([notes](developer-notes/2026-12-05-lookahead.md)).
 
 ## Live demo and fallback recording
 
