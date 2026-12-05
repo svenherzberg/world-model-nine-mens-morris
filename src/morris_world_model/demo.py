@@ -10,7 +10,7 @@ import numpy as np
 from .config import PlanConfig
 from .device import resolve_device
 from .model import load_checkpoint
-from .planning import BeamSearchPlanner, Plan
+from .planning import BeamSearchPlanner, Candidate, Plan
 from .puzzles import Puzzle, execute, random_puzzle, solves
 from .render import (
     describe_actions,
@@ -33,7 +33,9 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
     model_errors = 0
     for index in range(config.num_puzzles):
         puzzle = random_puzzle(rng, config.horizon, config.max_opening_plies)
-        plan = planner.plan(puzzle.start, puzzle.goal, config.horizon)
+        plan = planner.plan(
+            puzzle.start, puzzle.goal, config.horizon, config.trace
+        )
         success = solves(puzzle, plan.actions)
         solved += success
         if not success and _is_model_error(puzzle, plan, planner):
@@ -97,6 +99,7 @@ def _report(
         *_indent(describe_actions(puzzle.start, puzzle.solution)),
         f"Plan (imagined distance {plan.distance:.3f}):",
         *_indent(describe_actions(puzzle.start, plan.actions)),
+        *_trace_lines(puzzle, plan),
     ]
     if success:
         lines.append("Result: reaches the goal")
@@ -127,6 +130,31 @@ def _miss_details(
         f"Differences: {describe_differences(puzzle.goal, reached)}",
         f"Encoded distance of the real end position: {encoded:.3f}",
     ]
+
+
+def _trace_lines(puzzle: Puzzle, plan: Plan) -> list[str]:
+    """How the search ranked the imagined sequences, depth by depth."""
+    if not plan.trace:
+        return []
+    lines = ["Search (best candidates per depth, imagined distance):"]
+    for depth, candidates in enumerate(plan.trace, start=1):
+        lines.append(f"  depth {depth}")
+        for candidate in candidates:
+            moves = ", ".join(
+                describe_actions(puzzle.start, candidate.actions)
+            )
+            note = _candidate_note(puzzle, candidate)
+            lines.append(f"    {candidate.distance:.3f}  {moves}{note}")
+    return lines
+
+
+def _candidate_note(puzzle: Puzzle, candidate: Candidate) -> str:
+    depth = len(candidate.actions)
+    if execute(puzzle.start, candidate.actions) == puzzle.goal:
+        return "  <- reaches the goal"
+    if candidate.actions == puzzle.solution[:depth]:
+        return "  <- start of the known solution"
+    return ""
 
 
 def _indent(lines: list[str]) -> list[str]:

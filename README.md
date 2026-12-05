@@ -122,7 +122,10 @@ The checkpoint keeps the epoch with the best successor accuracy,
 marked `* best` in the output, not simply the last one.
 
 Planning prints the start and goal board, the known solution, the
-model's plan and whether the plan reaches the goal. The imagined
+model's plan and whether the plan reaches the goal. With `--trace 3`
+it also shows the three best imagined sequences at every search depth
+and marks those that really reach the goal; `--show-failures` prints
+every failed puzzle with the position the plan really ends in. The imagined
 distance of the known solution shows how well the model imagines it:
 if a wrong plan looks closer than the right one, the model is wrong,
 not the search.

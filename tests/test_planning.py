@@ -48,3 +48,21 @@ def test_encoded_distance_of_a_position_to_itself_is_zero() -> None:
     )
     assert planner.encoded_distance(puzzle.goal, puzzle.goal) == 0.0
     assert planner.encoded_distance(puzzle.start, puzzle.goal) > 0.0
+
+
+def test_trace_lists_the_best_candidates_per_depth() -> None:
+    model = JEPAWorldModel(SMALL)
+    planner = BeamSearchPlanner(model, beam_width=8, device="cpu")
+    puzzle = random_puzzle(
+        np.random.default_rng(3), horizon=2, max_opening_plies=20
+    )
+
+    plan = planner.plan(puzzle.start, puzzle.goal, horizon=2, trace_size=3)
+
+    assert len(plan.trace) == 2
+    for depth, candidates in enumerate(plan.trace, start=1):
+        assert 1 <= len(candidates) <= 3
+        assert all(len(c.actions) == depth for c in candidates)
+        distances = [c.distance for c in candidates]
+        assert distances == sorted(distances)
+    assert planner.plan(puzzle.start, puzzle.goal, horizon=2).trace == ()

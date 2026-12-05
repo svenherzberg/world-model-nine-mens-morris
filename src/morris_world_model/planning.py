@@ -28,9 +28,19 @@ from .model import JEPAWorldModel
 
 
 @dataclass(frozen=True)
+class Candidate:
+    """A move sequence the planner imagined, with its distance to the goal."""
+
+    actions: tuple[Action, ...]
+    distance: float
+
+
+@dataclass(frozen=True)
 class Plan:
     actions: tuple[Action, ...]
     distance: float  # imagined latent distance to the goal
+    # Best candidates per search depth, only recorded on request.
+    trace: tuple[tuple[Candidate, ...], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,12 +69,26 @@ class BeamSearchPlanner:
         self.device = device
 
     @torch.no_grad()
-    def plan(self, start: GameState, goal: GameState, horizon: int) -> Plan:
+    def plan(
+        self,
+        start: GameState,
+        goal: GameState,
+        horizon: int,
+        trace_size: int = 0,
+    ) -> Plan:
+        """Search up to ``horizon`` actions deep.
+
+        With ``trace_size > 0``, the ``trace_size`` best candidates of
+        every depth are kept in ``Plan.trace``, to show how the search
+        ranks the sequences it imagines.
+        """
         goal_latent = self.model.encode_target(self._features(goal))[0]
         root_latent = self.model.encoder(self._features(start))[0]
 
         beam = [_Node(start, root_latent, ())]
-        best = Plan((), _distance(root_latent, goal_latent))
+        best_actions: tuple[Action, ...] = ()
+        best_distance = _distance(root_latent, goal_latent)
+        trace: list[tuple[Candidate, ...]] = []
         for _ in range(horizon):
             candidates = [
                 (node, action)
@@ -92,10 +116,20 @@ class BeamSearchPlanner:
                     )
                 )
 
+            if trace_size > 0:
+                trace.append(
+                    tuple(
+                        Candidate(node.actions, float(distances[index]))
+                        for node, index in zip(
+                            beam[:trace_size], keep[:trace_size], strict=True
+                        )
+                    )
+                )
+
             closest = float(distances[keep[0]])
-            if closest < best.distance:
-                best = Plan(beam[0].actions, closest)
-        return best
+            if closest < best_distance:
+                best_actions, best_distance = beam[0].actions, closest
+        return Plan(best_actions, best_distance, tuple(trace))
 
     @torch.no_grad()
     def imagined_distance(

@@ -111,6 +111,12 @@ def _add_plan_command(commands: argparse._SubParsersAction) -> None:
         action="store_true",
         help="also print every failed puzzle in full",
     )
+    plan.add_argument(
+        "--trace",
+        type=int,
+        default=PlanConfig.trace,
+        help="best candidates per search depth shown for printed puzzles",
+    )
     plan.add_argument("--device", default=PlanConfig.device)
     plan.add_argument("--seed", type=int, default=PlanConfig.seed)
 
@@ -150,6 +156,7 @@ def _plan(args: argparse.Namespace) -> None:
         num_puzzles=args.puzzles,
         show=args.show,
         show_failures=args.show_failures,
+        trace=args.trace,
         device=args.device,
         seed=args.seed,
     )

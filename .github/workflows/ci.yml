@@ -32,4 +32,4 @@ jobs:
         run: |
           python -m morris_world_model generate
           python -m morris_world_model train
-          python -m morris_world_model plan --show 2
+          python -m morris_world_model plan --show 2 --trace 3
