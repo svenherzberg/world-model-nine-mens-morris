@@ -192,8 +192,9 @@ Experiments run on GitHub Actions on demand:
 gh workflow run experiment.yml -f script=rollout_steps.sh
 ```
 
-Every push runs linting, the tests and a full generate, train and plan
-run on GitHub Actions (`.github/workflows/ci.yml`).
+Every push runs linting, the tests and a full generate, train, plan
+and latent run on Linux, plus the tests and a short smoke run on macOS
+(Apple Silicon), on GitHub Actions (`.github/workflows/ci.yml`).
 
 What we learned along the way, from design decisions to surprising
 results, is collected in [`developer-notes/`](developer-notes/).
