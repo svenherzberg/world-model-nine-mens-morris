@@ -86,6 +86,14 @@ reach the goal?
 Both players' moves are planned. The planner answers "how do I get
 from this position to that one?", not "how do I beat an opponent?".
 
+### Relation to JEPA
+
+This is an action-conditioned JEPA world model in the style of Meta's
+V-JEPA 2-AC, with encoder and predictor trained jointly from scratch.
+What we take from JEPA, how it compares to I-JEPA, V-JEPA and
+V-JEPA 2-AC, and why we differ, is described in
+[developer-notes/2026-12-05-relation-to-jepa.md](developer-notes/2026-12-05-relation-to-jepa.md).
+
 ### What the rules engine does, and what it doesn't
 
 The rules engine in `game.py` generates the training games, lists the
