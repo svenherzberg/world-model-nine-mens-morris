@@ -7,6 +7,7 @@ Usage::
     python -m morris_world_model plan       # solve planning puzzles
     python -m morris_world_model latent     # inspect the latent space
     python -m morris_world_model llm        # same puzzles for an LLM
+    python -m morris_world_model play       # play in the browser
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from .config import (
     LlmConfig,
     ModelConfig,
     PlanConfig,
+    PlayConfig,
     TrainConfig,
 )
 from .data import generate_transitions, save_transitions
@@ -44,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_plan_command(commands)
     _add_latent_command(commands)
     _add_llm_command(commands)
+    _add_play_command(commands)
     return parser
 
 
@@ -56,6 +59,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "plan": _plan,
         "latent": _latent,
         "llm": _llm,
+        "play": _play,
     }
     handlers[args.command](args)
 
@@ -176,6 +180,19 @@ def _add_llm_command(commands: argparse._SubParsersAction) -> None:
     llm.add_argument("--seed", type=int, default=LlmConfig.seed)
 
 
+def _add_play_command(commands: argparse._SubParsersAction) -> None:
+    play = commands.add_parser("play", help="play in the browser")
+    play.add_argument("--port", type=int, default=PlayConfig.port)
+    play.add_argument(
+        "--opponent", choices=["random"], default=PlayConfig.opponent
+    )
+    play.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="do not open a browser window",
+    )
+
+
 def _generate(args: argparse.Namespace) -> None:
     transitions = generate_transitions(args.games, args.max_plies, args.seed)
     save_transitions(transitions, args.out)
@@ -250,6 +267,13 @@ def _llm(args: argparse.Namespace) -> None:
     )
     client = AnthropicClient(llm_config.model, llm_config.max_tokens)
     run_llm_baseline(llm_config, client)
+
+
+def _play(args: argparse.Namespace) -> None:
+    from .opponents import RandomOpponent
+    from .server import serve
+
+    serve(RandomOpponent, args.port, open_browser=not args.no_browser)
 
 
 def _require_file(path: Path, what: str, command: str) -> None:

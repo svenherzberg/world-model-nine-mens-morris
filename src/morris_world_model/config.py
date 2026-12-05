@@ -72,6 +72,13 @@ class LatentConfig:
 
 
 @dataclass(frozen=True)
+class PlayConfig:
+    port: int = 8000
+    opponent: str = "random"  # "random" for now; the model follows
+    open_browser: bool = True
+
+
+@dataclass(frozen=True)
 class LlmConfig:
     model: str = "claude-sonnet-5-5"
     horizons: tuple[int, ...] = (1, 2, 3)

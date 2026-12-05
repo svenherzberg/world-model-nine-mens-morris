@@ -33,6 +33,8 @@ class GameSession:
     plies: int = 0
     # The opponent's actions of its last turn, for highlighting.
     last_actions: list[Action] = field(default_factory=list)
+    # Every action of the game with the player who made it.
+    history: list[tuple[Player, Action]] = field(default_factory=list)
 
     @classmethod
     def start(cls, opponent: Opponent, human: Player) -> GameSession:
@@ -76,6 +78,10 @@ class GameSession:
                 else []
             ),
             "lastActions": [action_to_json(a) for a in self.last_actions],
+            "history": [
+                {"player": _name(player), **action_to_json(action)}
+                for player, action in self.history
+            ],
             "mills": _mills(state),
             "plies": self.plies,
             "maxPlies": MAX_PLIES,
@@ -95,6 +101,7 @@ class GameSession:
             self.last_actions.append(action)
 
     def _apply(self, action: Action) -> None:
+        self.history.append((self.state.to_move, action))
         self.state = apply_action(self.state, action)
         self.plies += 1
 

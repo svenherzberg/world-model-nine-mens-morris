@@ -29,6 +29,9 @@ llm = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+morris_world_model = ["web/*.html"]
+
 [tool.ruff]
 line-length = 79
 target-version = "py310"

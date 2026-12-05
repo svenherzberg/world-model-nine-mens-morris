@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine Men's Morris against a world model</title>
+<style>
+  :root {
+    --wall: #c6ccce;        /* page: cool limestone wall */
+    --slab: #d9dcd9;        /* board surface */
+    --slab-edge: #a9b0b2;
+    --groove: #6b7479;      /* carved lines */
+    --groove-light: #eef0ee;
+    --ink: #29323a;         /* text */
+    --ink-soft: #4e5962;
+    --ochre: #b5801c;       /* the one accent: "you can act here" */
+    --oxide: #9c3726;       /* stones that can be taken */
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino,
+             "Book Antiqua", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--wall);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  /* Desktop: board on the left, everything else in a quiet column.
+     Small screens: title, status, board, controls, moves. */
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "table header"
+      "table status"
+      "table controls"
+      "table moves"
+      "table .";
+    column-gap: 2.5rem;
+    row-gap: 1.4rem;
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 2rem 2rem 3rem;
+    align-items: start;
+  }
+  header { grid-area: header; }
+  .status { grid-area: status; }
+  .controls { grid-area: controls; display: flex; flex-direction: column;
+              gap: 1.2rem; }
+  .moves { grid-area: moves; }
+  .table { grid-area: table; display: flex; flex-direction: column;
+           gap: 0.75rem; }
+
+  .hand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 2.4rem;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .hand .stones { display: flex; gap: 0.3rem; }
+  .hand svg { width: 1.6rem; height: 1.6rem; }
+
+  #board {
+    width: 100%;
+    max-width: min(78vh, 46rem);
+    aspect-ratio: 1;
+    display: block;
+    user-select: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 2.3rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+  }
+  .lede { margin: 0.5rem 0 0; color: var(--ink-soft); max-width: 34ch; }
+
+  .status {
+    border-top: 2px solid var(--groove);
+    padding-top: 1rem;
+  }
+  #message { margin: 0; font-size: 1.35rem; line-height: 1.3; }
+  #detail { margin: 0.4rem 0 0; color: var(--ink-soft); min-height: 1.4em; }
+
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  button {
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--slab);
+    border: 1px solid var(--groove);
+    border-radius: 3px;
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+  }
+  button:hover { background: #e6e8e5; }
+  button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--ochre);
+    outline-offset: 2px;
+  }
+
+  .opponent { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+  label { display: flex; gap: 0.5rem; align-items: center; font-size: 0.95rem; }
+
+  .moves h2 { margin: 0 0 0.4rem; font-size: 1.05rem; font-weight: 600; }
+  #moves {
+    margin: 0;
+    padding-left: 2.2rem;
+    max-height: 16rem;
+    overflow-y: auto;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+  #moves li.model { color: var(--ink); }
+
+  /* board */
+  .groove { stroke: var(--groove); stroke-width: 5; fill: none; }
+  .groove-light { stroke: var(--groove-light); stroke-width: 2; fill: none; }
+  .dot { fill: var(--groove); }
+  .number { fill: var(--ink-soft); font-size: 17px; font-family: var(--serif); }
+  .hide-numbers .number { display: none; }
+  .mill { stroke: var(--ochre); stroke-width: 18; stroke-linecap: round;
+          opacity: 0.35; fill: none; }
+  .hit { fill: transparent; cursor: default; }
+  .focus { fill: none; stroke: none; }
+  .point.active .hit { cursor: pointer; }
+  .point:focus { outline: none; }
+  .point:focus-visible .focus { stroke: var(--ochre); stroke-width: 3;
+                                stroke-dasharray: 4 4; fill: none; }
+  .target { fill: var(--ochre); }
+  .ring { fill: none; stroke-width: 4; }
+  .ring.movable { stroke: var(--ochre); opacity: 0.55; }
+  .ring.selected { stroke: var(--ochre); stroke-width: 6; }
+  .ring.removable { stroke: var(--oxide); stroke-width: 5; }
+  .trail { stroke: var(--ochre); stroke-width: 4; stroke-dasharray: 2 9;
+           stroke-linecap: round; fill: none; }
+  .stone {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 380ms ease-in-out;
+  }
+  .stone.drop { animation: drop 280ms ease-out; }
+  .ghost { animation: vanish 420ms ease-in forwards; }
+  @keyframes drop { from { transform: scale(1.25); opacity: 0.4; } }
+  @keyframes vanish { to { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stone { transition: none; }
+    .stone.drop, .ghost { animation: none; }
+  }
+
+  @media (max-width: 900px) {
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: none;
+      grid-template-areas: "header" "status" "table" "controls" "moves";
+      padding: 1rem;
+      row-gap: 1.2rem;
+    }
+    #board { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="table" aria-label="Game board">
+    <div class="hand" id="hand-top"></div>
+    <svg id="board" viewBox="0 0 700 700" role="group" aria-label="Board">
+      <defs>
+        <radialGradient id="marble" cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="65%" stop-color="#ebeae6"/>
+          <stop offset="100%" stop-color="#bebcb6"/>
+        </radialGradient>
+        <radialGradient id="basalt" cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#6a7076"/>
+          <stop offset="55%" stop-color="#30353a"/>
+          <stop offset="100%" stop-color="#16191c"/>
+        </radialGradient>
+        <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5"
+                        flood-color="#1c2226" flood-opacity="0.38"/>
+        </filter>
+        <filter id="grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"
+                        seed="7"/>
+          <feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.22  0 0 0 0 0.24
+                                 0 0 0 0.10 0"/>
+        </filter>
+      </defs>
+      <rect x="6" y="6" width="688" height="688" rx="10" fill="var(--slab)"
+            stroke="var(--slab-edge)" stroke-width="4"/>
+      <rect x="6" y="6" width="688" height="688" rx="10" filter="url(#grain)"/>
+      <g id="lines"></g>
+      <g id="mills"></g>
+      <g id="trails"></g>
+      <g id="points"></g>
+    </svg>
+    <div class="hand" id="hand-bottom"></div>
+  </section>
+
+  <header>
+    <h1>Nine Men's Morris</h1>
+    <p class="lede">Play against a world model that learned the game
+      from watching random games, without being told the rules.</p>
+  </header>
+
+  <div class="status" aria-live="polite">
+    <p id="message">Loading the game…</p>
+    <p id="detail"></p>
+  </div>
+
+  <div class="controls">
+    <div class="buttons">
+      <button id="new-white">New game as White</button>
+      <button id="new-black">New game as Black</button>
+    </div>
+    <p class="opponent" id="opponent"></p>
+    <label><input type="checkbox" id="numbers" checked> Show point numbers</label>
+  </div>
+
+  <section class="moves">
+    <h2>Moves</h2>
+    <ol id="moves"></ol>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------- geometry
+// Point i sits at GRID[i] on a 7 x 7 grid, numbered as in game.py.
+const GRID = [
+  [0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 2],
+  [0, 3], [1, 3], [2, 3], [4, 3], [5, 3], [6, 3], [2, 4], [3, 4], [4, 4],
+  [1, 5], [3, 5], [5, 5], [0, 6], [3, 6], [6, 6],
+];
+const STEP = 98, MARGIN = 56, STONE = 30;
+const pos = (point) => GRID[point].map((g) => MARGIN + g * STEP);
+const LINES = [
+  [0, 2], [2, 23], [23, 21], [21, 0],       // outer square
+  [3, 5], [5, 20], [20, 18], [18, 3],       // middle square
+  [6, 8], [8, 17], [17, 15], [15, 6],       // inner square
+  [1, 7], [9, 11], [12, 14], [16, 22],      // connectors
+];
+const EMPTY = 0, WHITE = 1, BLACK = 2;
+const COLOUR = { white: WHITE, black: BLACK };
+const NAME = { [WHITE]: "white", [BLACK]: "black" };
+const SVG = "http://www.w3.org/2000/svg";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ------------------------------------------------------------------- state
+let game = null;          // last snapshot from the server
+let shown = null;         // board currently drawn, may lag behind `game`
+let shownMoves = 0;       // history entries already drawn
+let selected = null;      // own stone picked for a move
+let busy = false;         // waiting for the server or animating
+
+// --------------------------------------------------------------------- api
+async function call(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+
+async function update(path, body, reset = false) {
+  busy = true;
+  draw();
+  try {
+    const next = await call(path, body);
+    await replay(next, reset);
+  } catch (error) {
+    setMessage("That did not work: " + error.message,
+               "Is `python -m morris_world_model play` still running?");
+  } finally {
+    busy = false;
+    draw();
+  }
+}
+
+// ------------------------------------------------------------- animation
+// Step through the actions the screen has not shown yet, one by one.
+async function replay(next, reset) {
+  if (reset || shown === null) {
+    shown = Array(24).fill(EMPTY);
+    shownMoves = 0;
+  }
+  game = next;
+  selected = null;
+  for (const action of next.history.slice(shownMoves)) {
+    const from = shown.slice();
+    shown = applyAction(shown, action);
+    shownMoves += 1;
+    draw(action, from);
+    if (!reducedMotion) await sleep(430);
+  }
+}
+
+function applyAction(board, action) {
+  const next = board.slice();
+  if (action.kind === "remove") next[action.target] = EMPTY;
+  else {
+    if (action.kind === "move") next[action.origin] = EMPTY;
+    next[action.target] = COLOUR[action.player];
+  }
+  return next;
+}
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// --------------------------------------------------------------- drawing
+function el(name, attributes, parent) {
+  const node = document.createElementNS(SVG, name);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, value);
+  }
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function drawLines() {
+  const layer = document.getElementById("lines");
+  for (const [a, b] of LINES) {
+    const [x1, y1] = pos(a), [x2, y2] = pos(b);
+    el("line", { x1, y1, x2, y2, class: "groove" }, layer);
+    el("line", { x1: x1 + 1.5, y1: y1 + 2.5, x2: x2 + 1.5, y2: y2 + 2.5,
+                 class: "groove-light" }, layer);
+  }
+}
+
+function stone(colour, x, y, r, parent) {
+  const g = el("g", { class: "stone", filter: "url(#lift)" }, parent);
+  el("circle", { cx: x, cy: y, r,
+                 fill: colour === WHITE ? "url(#marble)" : "url(#basalt)" }, g);
+  return g;
+}
+
+// `action`/`before`: the step being animated, if any.
+function draw(action = null, before = null) {
+  if (game === null) return;
+  const settled = action === null && shownMoves === game.history.length;
+  const board = shown || game.board;
+  drawMills(settled ? game.mills : []);
+  drawTrails(settled ? game.lastActions : []);
+  drawPoints(board, settled, action, before);
+  drawHands();
+  drawMoves();
+  if (settled) describe();
+}
+
+function drawPoints(board, settled, action, before) {
+  const layer = document.getElementById("points");
+  layer.replaceChildren();
+  const legal = settled && !busy ? game.legal : [];
+  const marks = markings(board, legal);
+
+  for (let point = 0; point < 24; point++) {
+    const [x, y] = pos(point);
+    const cell = board[point];
+    const g = el("g", { class: "point", "data-point": point }, layer);
+    el("circle", { cx: x, cy: y, r: 7, class: "dot" }, g);
+    el("text", { x: x + 24, y: y + 42, class: "number" }, g)
+      .textContent = point;
+
+    if (cell !== EMPTY) {
+      const s = stone(cell, x, y, STONE, g);
+      if (action && action.target === point && action.kind !== "remove") {
+        animateArrival(s, action, x, y);
+      }
+    }
+    if (action && action.kind === "remove" && action.target === point) {
+      stone(before[point], x, y, STONE, g).classList.add("ghost");
+    }
+    if (marks.target.has(point)) el("circle", { cx: x, cy: y, r: 10, class: "target" }, g);
+    if (marks.ring[point]) {
+      el("circle", { cx: x, cy: y, r: STONE + 6, class: "ring " + marks.ring[point] }, g);
+    }
+
+    const active = marks.target.has(point) || marks.ring[point];
+    if (active) {
+      g.classList.add("active");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("role", "button");
+    }
+    g.setAttribute("aria-label", label(point, cell, marks));
+    el("circle", { cx: x, cy: y, r: STONE + 12, class: "focus" }, g);
+    el("circle", { cx: x, cy: y, r: STONE + 14, class: "hit" }, g);
+  }
+}
+
+function animateArrival(s, action, x, y) {
+  if (reducedMotion) return;
+  if (action.kind === "place") { s.classList.add("drop"); return; }
+  const [fx, fy] = pos(action.origin);
+  s.style.transform = `translate(${fx - x}px, ${fy - y}px)`;
+  s.getBoundingClientRect();   // apply the start position before moving
+  requestAnimationFrame(() => { s.style.transform = "translate(0, 0)"; });
+}
+
+// Which points to highlight, from the legal actions of the human.
+function markings(board, legal) {
+  const target = new Set(), ring = {};
+  for (const action of legal) {
+    if (action.kind === "place") target.add(action.target);
+    if (action.kind === "remove") ring[action.target] = "removable";
+    if (action.kind === "move") {
+      if (selected === null) ring[action.origin] = "movable";
+      else if (action.origin === selected) target.add(action.target);
+    }
+  }
+  if (selected !== null) ring[selected] = "selected";
+  return { target, ring };
+}
+
+function label(point, cell, marks) {
+  const what = cell === EMPTY ? "empty" : NAME[cell] + " stone";
+  const hint = marks.target.has(point) ? ", choose" :
+               marks.ring[point] === "removable" ? ", take this stone" :
+               marks.ring[point] ? ", select" : "";
+  return `Point ${point}, ${what}${hint}`;
+}
+
+function drawMills(mills) {
+  const layer = document.getElementById("mills");
+  layer.replaceChildren();
+  for (const mill of mills) {
+    const [x1, y1] = pos(mill.points[0]), [x2, y2] = pos(mill.points[2]);
+    el("line", { x1, y1, x2, y2, class: "mill" }, layer);
+  }
+}
+
+function drawTrails(actions) {
+  const layer = document.getElementById("trails");
+  layer.replaceChildren();
+  for (const action of actions) {
+    if (action.kind !== "move") continue;
+    const [x1, y1] = pos(action.origin), [x2, y2] = pos(action.target);
+    el("line", { x1, y1, x2, y2, class: "trail" }, layer);
+  }
+}
+
+function drawHands() {
+  const human = COLOUR[game.human], model = human === WHITE ? BLACK : WHITE;
+  hand("hand-top", model, "The model");
+  hand("hand-bottom", human, "You");
+}
+
+function hand(id, colour, who) {
+  const box = document.getElementById(id);
+  const count = handCount(colour);
+  box.replaceChildren();
+  const stones = document.createElement("div");
+  stones.className = "stones";
+  for (let i = 0; i < count; i++) {
+    const svg = el("svg", { viewBox: "0 0 40 40", "aria-hidden": "true" }, stones);
+    stone(colour, 20, 18, 15, svg);
+  }
+  const text = document.createElement("span");
+  text.textContent = count > 0
+    ? `${who} (${NAME[colour]}): ${count} to place`
+    : `${who} (${NAME[colour]}): ${onBoard(colour)} on the board`;
+  box.append(stones, text);
+}
+
+// While animating, count what the drawn board implies, not the final state.
+function handCount(colour) {
+  const placed = game.history.slice(0, shownMoves)
+    .filter((a) => a.kind === "place" && COLOUR[a.player] === colour).length;
+  return 9 - placed;
+}
+const onBoard = (colour) => (shown || game.board).filter((c) => c === colour).length;
+
+function drawMoves() {
+  const list = document.getElementById("moves");
+  list.replaceChildren();
+  for (const action of game.history.slice(0, shownMoves)) {
+    const item = document.createElement("li");
+    const human = action.player === game.human;
+    item.className = human ? "you" : "model";
+    item.textContent = `${human ? "You" : "Model"} ${verb(action)}`;
+    list.appendChild(item);
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
+function verb(action) {
+  if (action.kind === "place") return `placed on ${action.target}`;
+  if (action.kind === "move") return `moved ${action.origin} → ${action.target}`;
+  return `took the stone on ${action.target}`;
+}
+
+// ------------------------------------------------------------ messages
+function setMessage(message, detail = "") {
+  document.getElementById("message").textContent = message;
+  document.getElementById("detail").textContent = detail;
+}
+
+function describe() {
+  const human = COLOUR[game.human];
+  const replied = game.lastActions.length
+    ? "The model " + game.lastActions.map(verb).join(" and ") + "."
+    : "";
+  if (game.winner) {
+    setMessage(game.winner === game.human ? "You win." : "The model wins.",
+               "Start a new game to play again.");
+  } else if (game.draw) {
+    setMessage("Draw.", `No winner after ${game.maxPlies} actions.`);
+  } else if (busy) {
+    setMessage("The model is thinking…", "");
+  } else if (game.mustRemove) {
+    setMessage("You closed a mill. Take one of the model's stones.", replied);
+  } else if (handCount(human) > 0) {
+    setMessage("Your turn: place a stone.", replied);
+  } else if (selected !== null) {
+    setMessage(`Move the stone on ${selected} where?`,
+               "Pick a marked point, or click the stone again to choose another.");
+  } else if (onBoard(human) === 3) {
+    setMessage("Your turn: you have three stones, so one may jump anywhere.",
+               replied);
+  } else {
+    setMessage("Your turn: pick a stone to move.", replied);
+  }
+  document.getElementById("opponent").textContent = game.opponent === "model"
+    ? "Opponent: the world model, looking ahead in its imagination."
+    : "Opponent: random legal moves, a stand-in until the world model plays.";
+}
+
+// --------------------------------------------------------- interaction
+function choose(point) {
+  if (busy || game === null || game.legal.length === 0) return;
+  const legal = game.legal;
+  const pick = (kind, origin) => legal.find((a) =>
+    a.kind === kind && a.target === point && (origin === undefined || a.origin === origin));
+
+  const direct = pick("remove") || pick("place");
+  if (direct) return update("/api/move", direct);
+
+  if (selected !== null) {
+    const move = pick("move", selected);
+    if (move) return update("/api/move", move);
+  }
+  const movable = legal.some((a) => a.kind === "move" && a.origin === point);
+  selected = movable && selected !== point ? point : null;
+  draw();
+}
+
+const board = document.getElementById("board");
+board.addEventListener("click", (event) => {
+  const point = event.target.closest(".point");
+  if (point) choose(Number(point.dataset.point));
+});
+board.addEventListener("keydown", (event) => {
+  const point = event.target.closest(".point");
+  if (point && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    choose(Number(point.dataset.point));
+  }
+});
+document.getElementById("new-white").onclick = () =>
+  update("/api/new", { human: "white" }, true);
+document.getElementById("new-black").onclick = () =>
+  update("/api/new", { human: "black" }, true);
+document.getElementById("numbers").onchange = (event) =>
+  board.classList.toggle("hide-numbers", !event.target.checked);
+
+drawLines();
+call("/api/state").then((state) => {
+  game = state;
+  shown = state.board.slice();
+  shownMoves = state.history.length;
+  draw();
+}).catch(() => setMessage("Could not reach the game server.",
+  "Start it with `python -m morris_world_model play`."));
+</script>
+</body>
+</html>

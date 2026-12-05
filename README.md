@@ -149,6 +149,18 @@ has no tools and cannot try moves out. Its answer is checked with the
 rules engine: parsed, every action legal, goal reached. All answers are
 saved to `results/llm_answers.jsonl`.
 
+## Play in the browser
+
+```bash
+python -m morris_world_model play
+```
+
+Opens a board in your browser (local server on port 8000, standard
+library only). Place, move and take stones by clicking; legal points
+are marked, mills highlighted, the opponent's last move is traced.
+Start a new game as White or Black. For now the opponent plays random
+legal moves; the world model as a player is next.
+
 ## Live demo and fallback recording
 
 ```bash
@@ -190,13 +202,17 @@ src/morris_world_model/
 ├── render.py      # boards and moves as text
 ├── demo.py        # planning demo
 ├── recording.py   # records terminal sessions as asciicasts
+├── opponents.py   # computer opponents (random for now)
+├── session.py     # one game: human against an opponent
+├── server.py      # local web server for the browser game
+├── web/index.html # the board: SVG stones, clicks, animation
 ├── analysis.py    # positions, PCA and linear probes (NumPy only)
 ├── plots.py       # figures (matplotlib)
 ├── latent.py      # latent-space report for a trained model
 ├── llm_baseline.py  # the same puzzles for an LLM: prompt, parsing, check
 ├── llm_client.py  # Anthropic API access
 ├── device.py      # CPU / CUDA / MPS selection
-└── cli.py         # command line: generate, train, plan, latent, llm
+└── cli.py         # command line: generate, train, plan, latent, llm, play
 tests/             # rules, encoding, data, rendering, model, planner
 experiments/       # reproducible experiment scripts
 demo/              # the live demo of the talk

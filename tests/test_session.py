@@ -67,3 +67,15 @@ def test_action_json_round_trip() -> None:
         assert action_from_json(data) == action
     with pytest.raises(ValueError):
         action_from_json({"kind": "jump", "target": 1})
+
+
+def test_history_lists_both_players() -> None:
+    session = GameSession.start(RandomOpponent(seed=0), Player.BLACK)
+    session.play(RandomOpponent(seed=3).choose(session.state))
+    history = session.snapshot()["history"]
+    assert [entry["player"] for entry in history] == [
+        "white",
+        "black",
+        "white",
+    ]
+    assert all(entry["kind"] == "place" for entry in history)
