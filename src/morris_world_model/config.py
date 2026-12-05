@@ -11,6 +11,9 @@ DEFAULT_DATA_PATH = Path("data/transitions.npz")
 DEFAULT_TEACHER_PATH = Path("data/teacher.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
 DEFAULT_CRITIC_PATH = Path("checkpoints/critic.pt")
+# Trained networks shipped with the package, used when no own
+# checkpoint exists, so the model can play without training first.
+PRETRAINED_DIR = Path(__file__).parent / "pretrained"
 DEFAULT_FIGURE_PATH = Path("figures/latent_space.png")
 DEFAULT_ANSWERS_PATH = Path("results/llm_answers.jsonl")
 

@@ -29,6 +29,7 @@ from .config import (
     DEFAULT_DATA_PATH,
     DEFAULT_FIGURE_PATH,
     DEFAULT_TEACHER_PATH,
+    PRETRAINED_DIR,
     CriticConfig,
     DataConfig,
     LatentConfig,
@@ -374,6 +375,9 @@ def _train_critic(args: argparse.Namespace) -> None:
 
 
 def _plan(args: argparse.Namespace) -> None:
+    args.checkpoint = _own_or_pretrained(
+        args.checkpoint, DEFAULT_CHECKPOINT_PATH
+    )
     _require_file(args.checkpoint, "trained model", "train")
 
     from .demo import run_planning_demo
@@ -392,6 +396,9 @@ def _plan(args: argparse.Namespace) -> None:
 
 
 def _latent(args: argparse.Namespace) -> None:
+    args.checkpoint = _own_or_pretrained(
+        args.checkpoint, DEFAULT_CHECKPOINT_PATH
+    )
     _require_file(args.checkpoint, "trained model", "train")
 
     from .latent import run_latent_analysis
@@ -455,18 +462,33 @@ def _model_player_factory(
     ``seed`` fixes how ties between equally good moves are broken, for
     reproducible matches; ``None`` varies the play.
     """
-    _require_file(args.checkpoint, "trained model", "train")
-    _require_file(args.critic, "trained critic", "train-critic")
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic_path = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic_path, "trained critic", "train-critic")
 
     from .critic import load_critic
     from .model import load_checkpoint
     from .model_player import ModelOpponent
 
-    world_model = load_checkpoint(args.checkpoint, device)
-    critic = load_critic(args.critic, device)
+    world_model = load_checkpoint(checkpoint, device)
+    critic = load_critic(critic_path, device)
     return lambda: ModelOpponent(
         world_model, critic, args.lookahead, device, seed=seed
     )
+
+
+def _own_or_pretrained(path: Path, default: Path) -> Path:
+    """``path``, or the shipped network if the default does not exist.
+
+    Only the default location falls back: a path given on the command
+    line is always used as it is.
+    """
+    shipped = PRETRAINED_DIR / default.name
+    if path == default and not path.exists() and shipped.exists():
+        logger.info("no %s yet, using the pretrained %s", path, shipped.name)
+        return shipped
+    return path
 
 
 def _require_file(path: Path, what: str, command: str) -> None:
