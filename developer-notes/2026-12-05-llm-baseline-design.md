@@ -7,8 +7,9 @@ that looks like a plan but cannot check whether it works. To back this
 with numbers instead of a single example, the LLM gets exactly the
 world model's puzzles (`a795eaf`).
 
-**Status:** run on 5 December 2026, see the results note. Decision: run it once the rest of the project is stable,
-so the comparison does not have to be repeated after later changes.
+**Status:** run on 5 December 2026, once the rest of the project was
+stable, so the comparison need not be repeated after later changes;
+see the results note.
 
 ## Design decisions
 
