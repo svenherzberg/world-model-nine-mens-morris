@@ -46,6 +46,7 @@ Open questions
 | 2026-12-05 | [How this model relates to JEPA](2026-12-05-relation-to-jepa.md) |
 | 2026-12-05 | [The right first move does not look best](2026-12-05-search-trace.md) |
 | 2026-12-05 | [What the latent space knows, and why PCA does not show it](2026-12-05-latent-space.md) |
+| 2026-12-05 | [LLM baseline: design (not run yet)](2026-12-05-llm-baseline-design.md) |
 
 ## Learning stories
 
