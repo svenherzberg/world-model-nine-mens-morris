@@ -305,6 +305,9 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Official draw rules (repetition, 50 moves without a mill), known
       to the model's search
       ([notes](developer-notes/2026-12-05-official-draw-rules.md))
+- [x] Stronger player (branch `stronger-player`): 46% instead of 40%
+      average against alpha-beta depth 1-3; sparring made it worse
+      ([notes](developer-notes/2026-12-05-stronger-player.md))
 - [ ] Learn from games against people (step 2)
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
