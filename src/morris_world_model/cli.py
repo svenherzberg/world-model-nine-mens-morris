@@ -100,10 +100,16 @@ def _add_teacher_command(commands: argparse._SubParsersAction) -> None:
     teacher.add_argument("--games", type=int, default=TeacherConfig.num_games)
     teacher.add_argument("--depth", type=int, default=TeacherConfig.depth)
     teacher.add_argument(
+        "--opening-moves",
+        type=int,
+        default=TeacherConfig.opening_moves,
+        help="random actions per side at the start, for variety",
+    )
+    teacher.add_argument(
         "--epsilon",
         type=float,
         default=TeacherConfig.epsilon,
-        help="share of random moves",
+        help="share of random moves after the opening",
     )
     teacher.add_argument(
         "--processes",
@@ -307,6 +313,7 @@ def _teacher(args: argparse.Namespace) -> None:
     config = TeacherConfig(
         num_games=args.games,
         depth=args.depth,
+        opening_moves=args.opening_moves,
         epsilon=args.epsilon,
         seed=args.seed,
         processes=args.processes,

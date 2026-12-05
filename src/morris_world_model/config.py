@@ -26,9 +26,10 @@ class DataConfig:
 class TeacherConfig:
     """Games of the alpha-beta engine against itself."""
 
-    num_games: int = 2000
+    num_games: int = 5000
     depth: int = 2  # search depth of both engines
-    epsilon: float = 0.2  # share of random moves, for varied games
+    opening_moves: int = 4  # random actions per side at the start
+    epsilon: float = 0.0  # share of random moves later on
     max_plies: int = 200
     seed: int = 0
     processes: int = 0  # 0: one per CPU core

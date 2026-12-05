@@ -28,3 +28,24 @@ class RandomOpponent:
     def choose(self, state: GameState) -> Action:
         actions = legal_actions(state)
         return actions[self._rng.integers(len(actions))]
+
+
+class RandomOpening:
+    """Random legal moves for the first ``moves`` actions, then ``player``.
+
+    Makes games varied without random blunders later on, which would
+    decide games for reasons a learner cannot see in the positions.
+    """
+
+    def __init__(self, player: Opponent, moves: int, seed: int | None = None):
+        self.player = player
+        self.moves = moves
+        self.name = player.name
+        self._random = RandomOpponent(seed)
+        self._played = 0
+
+    def choose(self, state: GameState) -> Action:
+        self._played += 1
+        if self._played <= self.moves:
+            return self._random.choose(state)
+        return self.player.choose(state)
