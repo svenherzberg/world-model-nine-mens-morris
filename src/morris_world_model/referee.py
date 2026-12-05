@@ -75,6 +75,14 @@ class Referee:
         twin.turns_without_mill = self.turns_without_mill
         return twin
 
+    def moves_again(self, action: Action) -> bool:
+        """Whether the player is still to move after ``action``.
+
+        That is the case when the action closes a mill: a stone of the
+        opponent is to be removed next. Nothing is changed.
+        """
+        return apply_action(self.state, action).must_remove
+
     def winner(self) -> Player | None:
         return winner(self.state)
 

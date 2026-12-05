@@ -358,6 +358,12 @@ def _add_player_arguments(parser: argparse.ArgumentParser) -> None:
         default=PlayConfig.lookahead_turns,
         help="turns imagined ahead: own turn plus replies",
     )
+    parser.add_argument(
+        "--quiescence",
+        type=int,
+        default=0,
+        help="turns of mills imagined beyond the lookahead, 0 = none",
+    )
 
 
 def _generate(args: argparse.Namespace) -> None:
@@ -577,7 +583,12 @@ def _model_player_factory(
     critic = load_critic(critic_path, device)
     player = OracleLatentPlayer if oracle else ModelOpponent
     return lambda: player(
-        world_model, critic, args.lookahead, device, seed=seed
+        world_model,
+        critic,
+        args.lookahead,
+        device,
+        seed=seed,
+        quiescence_turns=args.quiescence,
     )
 
 

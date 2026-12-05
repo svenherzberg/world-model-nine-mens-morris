@@ -185,3 +185,14 @@ def test_the_oracle_judges_real_positions() -> None:
     oracle = OracleLatentPlayer(JEPAWorldModel(SMALL), Critic(8, 8), seed=0)
     state = initial_state()
     assert oracle.choose(state) in legal_actions(state)
+
+
+def test_quiescence_sees_a_mill_beyond_the_lookahead() -> None:
+    # White has three stones; Black threatens 14 -> 23, closing the mill
+    # 21-22-23 and taking White's third-last stone. Looking one turn
+    # ahead, only quiescence sees it; White must block 23.
+    state = make_state(white=[0, 4, 19], black=[21, 22, 14, 5])
+    for seed in range(3):
+        player = _judging_alike(0.5, seed)
+        player.quiescence_turns = 1
+        assert player.choose(state).target == 23
