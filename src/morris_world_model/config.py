@@ -1,0 +1,43 @@
+"""Hyperparameters, kept in one place."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .encoding import NUM_ACTIONS, STATE_DIM
+
+DEFAULT_DATA_PATH = Path("data/transitions.npz")
+DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
+
+
+@dataclass(frozen=True)
+class DataConfig:
+    num_games: int = 1000
+    max_plies: int = 200  # longer games are cut off (counted as draws)
+    seed: int = 0
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    state_dim: int = STATE_DIM
+    num_actions: int = NUM_ACTIONS
+    latent_dim: int = 64
+    hidden_dim: int = 256
+    action_dim: int = 32  # size of the learned action embedding
+    ema_decay: float = 0.99  # how slowly the target encoder follows
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    epochs: int = 20
+    batch_size: int = 512
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4
+    # Optional anti-collapse term (VICReg-style). Off by default: the
+    # EMA target encoder alone should keep the latents spread out.
+    variance_weight: float = 0.0
+    val_fraction: float = 0.1
+    eval_states: int = 200  # positions used for the successor accuracy
+    seed: int = 0
+    device: str = "auto"  # "auto", "cpu", "cuda" or "mps"

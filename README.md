@@ -1,0 +1,107 @@
+# No Rules, No Cheating: A World Model for Nine Men's Morris
+
+A minimal world model in PyTorch, based on Meta's Joint Embedding
+Predictive Architecture (JEPA). It learns how the board of Nine Men's
+Morris changes after a move, without ever being told the rules, and
+will use that model to plan towards a goal position.
+
+Companion code for a talk submitted to PyCon DE 2027.
+
+> **Work in progress.** Data generation, model and training are in
+> place. The planner is next.
+
+## Quickstart
+
+Requires Python 3.10 or newer.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 1. Record 1,000 random self-play games (a few seconds)
+python -m morris_world_model generate
+
+# 2. Train the world model (should take a few minutes on a laptop CPU)
+python -m morris_world_model train
+
+# Run the tests
+pytest
+```
+
+For a quick smoke test:
+
+```bash
+python -m morris_world_model generate --games 50
+python -m morris_world_model train --epochs 2
+```
+
+No GPU needed. The model is small enough to train on a laptop CPU.
+
+## How it works
+
+```
+latent    = encoder(state)
+predicted = predictor(latent, action)
+target    = target_encoder(next_state)     # EMA copy of the encoder
+loss      = || predicted - target ||^2
+```
+
+* **Data:** random self-play games, recorded as (state, action,
+  next state) transitions. No reward, no labels, no notion of a good
+  move.
+* **Encoder:** board state to latent vector.
+* **Predictor:** latent state plus move to predicted next latent state.
+* **Target encoder:** a slowly moving average (EMA) of the encoder. It
+  is not trained by gradient descent and provides stable targets,
+  which keeps the latents from collapsing without needing a decoder.
+
+The rules engine in `game.py` only generates the training games and
+lists the legal candidate moves. The model itself never sees a rule:
+everything it knows about the game comes from observed transitions.
+
+## Reading the training output
+
+Each epoch prints one line:
+
+```
+epoch   1 | train loss x.xxxx | val loss x.xxxx | latent std x.xxx | successor acc xx.x%
+```
+
+* **val loss:** prediction error on games the model has never seen.
+* **latent std:** how spread out the latents are. Close to zero means
+  collapse: every position maps to the same point. If that happens,
+  try `--variance-weight 1.0`.
+* **successor acc:** for held-out positions, every legal move is
+  played and the model has to tell which resulting position belongs to
+  which move. Guessing scores about 1 / (number of legal moves).
+
+## Project structure
+
+```
+src/morris_world_model/
+├── game.py        # rules engine: board, mills, legal moves
+├── encoding.py    # state and action <-> numbers for the network
+├── data.py        # random self-play, train/val split, save/load
+├── config.py      # all hyperparameters
+├── model.py       # encoder, EMA target encoder, predictor
+├── losses.py      # JEPA loss, optional anti-collapse term
+├── tensors.py     # transitions as tensors, minibatches
+├── evaluation.py  # validation loss, latent spread, successor accuracy
+├── train.py       # training loop
+└── cli.py         # command line: generate, train
+tests/             # rules, encoding, data pipeline, model smoke tests
+```
+
+## Roadmap
+
+- [x] Rules engine and random self-play data
+- [x] JEPA world model and training loop
+- [ ] Planner: search move sequences that minimise the latent distance
+      to a goal position
+- [ ] Visualise the latent space
+- [ ] Notebook that runs in Google Colab
+
+## License
+
+MIT
