@@ -20,6 +20,7 @@ import multiprocessing
 import os
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
@@ -28,10 +29,13 @@ from .config import SparringConfig
 from .data import Step, Transitions, play_steps, transitions_from_games
 from .opponents import Opponent, RandomOpening
 
+if TYPE_CHECKING:
+    from .torch_networks import TorchNetworks
+
 logger = logging.getLogger(__name__)
 
 # The networks, loaded once per worker process.
-_networks: tuple | None = None
+_networks: TorchNetworks | None = None
 
 
 def generate_sparring_games(
@@ -67,10 +71,13 @@ def play_sparring_game(index: int, config: SparringConfig) -> list[Step]:
 def _load_networks(checkpoint: Path, critic: Path) -> None:
     from .critic import load_critic
     from .model import load_checkpoint
+    from .torch_networks import TorchNetworks
 
     global _networks
     torch.set_num_threads(1)  # one game per process, many processes
-    _networks = (load_checkpoint(checkpoint, "cpu"), load_critic(critic))
+    _networks = TorchNetworks(
+        load_checkpoint(checkpoint, "cpu"), load_critic(critic)
+    )
 
 
 def _model(config: SparringConfig, seed: int) -> Opponent:
@@ -78,8 +85,7 @@ def _model(config: SparringConfig, seed: int) -> Opponent:
 
     if _networks is None:
         raise RuntimeError("networks not loaded")
-    world_model, critic = _networks
-    return ModelOpponent(world_model, critic, config.lookahead, seed=seed)
+    return ModelOpponent(_networks, config.lookahead, seed=seed)
 
 
 def _opponent(config: SparringConfig, seed: int) -> Opponent:

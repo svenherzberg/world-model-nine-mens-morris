@@ -22,6 +22,7 @@ from .encoding import encode_state
 from .game import Action
 from .model_player import ModelOpponent
 from .referee import Referee
+from .torch_networks import TorchNetworks
 
 
 class OracleLatentPlayer(ModelOpponent):
@@ -41,5 +42,5 @@ class OracleLatentPlayer(ModelOpponent):
         for action in actions:
             states.append(encode_state(referee.play(action)))
             referee.undo()
-        features = torch.from_numpy(np.stack(states)).to(self.device)
-        return self.world_model.encode_target(features)
+        assert isinstance(self.networks, TorchNetworks)  # needs the target
+        return self.networks.encode_target(np.stack(states))

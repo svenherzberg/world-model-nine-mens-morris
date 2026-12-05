@@ -17,12 +17,13 @@ from morris_world_model.game import (  # noqa: E402
 from morris_world_model.model import load_checkpoint  # noqa: E402
 from morris_world_model.model_player import ModelOpponent  # noqa: E402
 from morris_world_model.session import GameSession  # noqa: E402
+from morris_world_model.torch_networks import TorchNetworks  # noqa: E402
 
 
 def _model_player() -> ModelOpponent:
     world_model = load_checkpoint(PRETRAINED_DIR / "world_model.pt")
     critic = load_critic(PRETRAINED_DIR / "critic.pt")
-    return ModelOpponent(world_model, critic, seed=0)
+    return ModelOpponent(TorchNetworks(world_model, critic), seed=0)
 
 
 def test_shipped_model_answers_in_a_browser_game() -> None:

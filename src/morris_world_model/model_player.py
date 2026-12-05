@@ -28,6 +28,11 @@ there, but only along moves that close a mill, as chess engines do
 with captures. Which moves close a mill the player learns the same
 way as everything else in the search: the referee says the same
 player moves again.
+
+The search needs no PyTorch: it reaches its networks through three
+calls (``Networks``), answered by ``torch_networks.TorchNetworks`` or,
+without PyTorch, by ``numpy_networks.NumpyNetworks``, e.g. in the
+browser.
 """
 
 from __future__ import annotations
@@ -35,15 +40,34 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any, Protocol
 
 import numpy as np
-import torch
 
-from .critic import Critic
 from .encoding import action_to_id, encode_state
 from .game import Action, GameState, Player, legal_actions
-from .model import JEPAWorldModel
 from .referee import Referee
+
+# A latent vector or a batch of them, as the networks represent it
+# (a PyTorch tensor or a numpy array); the search only indexes them.
+Latents = Any
+
+
+class Networks(Protocol):
+    """What the search asks of the world model and the critic."""
+
+    def perceive(self, features: np.ndarray) -> Latents:
+        """The encoder's latent of one encoded position."""
+        ...
+
+    def imagine(self, latent: Latents, action_ids: Sequence[int]) -> Latents:
+        """One imagined latent per action, all from the same latent."""
+        ...
+
+    def white_score(self, latents: Latents) -> list[float]:
+        """The critic's expected score for White, one per latent."""
+        ...
+
 
 # Values are from the searching player's point of view. The critic's
 # judgements lie between 0 and 1. The referee's verdicts lie outside,
@@ -62,7 +86,7 @@ class _Child:
     """A legal action in a searched position and what is known of it."""
 
     action: Action
-    latent: torch.Tensor  # the imagined position after the action
+    latent: Latents  # the imagined position after the action
     # The referee's verdict, the critic's judgement where the lookahead
     # ends, or (if turns_left > 0) the critic's estimate for ordering.
     value: float
@@ -75,10 +99,8 @@ class ModelOpponent:
 
     def __init__(
         self,
-        world_model: JEPAWorldModel,
-        critic: Critic,
+        networks: Networks,
         lookahead_turns: int = 2,
-        device: torch.device | str = "cpu",
         seed: int | None = None,
         quiescence_turns: int = 0,
     ):
@@ -88,14 +110,11 @@ class ModelOpponent:
         removal that follows. ``quiescence_turns``: how many turns of
         mills beyond the lookahead may be imagined, 0 = none.
         """
-        self.world_model = world_model.eval()
-        self.critic = critic.eval()
+        self.networks = networks
         self.lookahead_turns = lookahead_turns
         self.quiescence_turns = quiescence_turns
-        self.device = device
         self._rng = np.random.default_rng(seed)
 
-    @torch.no_grad()
     def choose(
         self, state: GameState, referee: Referee | None = None
     ) -> Action:
@@ -128,14 +147,14 @@ class ModelOpponent:
         ]
         return candidates[self._rng.integers(len(candidates))]
 
-    def root_latent(self, state: GameState) -> torch.Tensor:
+    def root_latent(self, state: GameState) -> Latents:
         """Perception: the encoder's view of the real position."""
-        return self.world_model.encoder(self._features(state))[0]
+        return self.networks.perceive(encode_state(state))
 
     def _search(
         self,
         referee: Referee,
-        latent: torch.Tensor,
+        latent: Latents,
         turns_left: int,
         me: Player,
         alpha: float,
@@ -245,7 +264,7 @@ class ModelOpponent:
     def _children(
         self,
         referee: Referee,
-        latent: torch.Tensor,
+        latent: Latents,
         turns_left: int,
         me: Player,
         ply: int,
@@ -281,25 +300,19 @@ class ModelOpponent:
     def child_latents(
         self,
         referee: Referee,
-        latent: torch.Tensor,
+        latent: Latents,
         actions: Sequence[Action],
-    ) -> torch.Tensor:
+    ) -> Latents:
         """The predictor's imagination of where each action leads."""
         player = referee.state.to_move
-        action_ids = torch.tensor(
-            [action_to_id(a, player) for a in actions], device=self.device
-        )
-        start = latent.expand(len(actions), -1)
-        return self.world_model.predictor(start, action_ids)
+        ids = [action_to_id(action, player) for action in actions]
+        return self.networks.imagine(latent, ids)
 
-    def _judge(self, latents: torch.Tensor, me: Player) -> list[float]:
-        white_score = self.critic.white_score(latents)
-        values = white_score if me is Player.WHITE else 1.0 - white_score
-        return values.tolist()
-
-    def _features(self, state: GameState) -> torch.Tensor:
-        features = torch.from_numpy(encode_state(state))
-        return features.to(self.device).unsqueeze(0)
+    def _judge(self, latents: Latents, me: Player) -> list[float]:
+        white_score = self.networks.white_score(latents)
+        if me is Player.WHITE:
+            return white_score
+        return [1.0 - score for score in white_score]
 
 
 def _order(children: list[_Child], maximizing: bool) -> None:

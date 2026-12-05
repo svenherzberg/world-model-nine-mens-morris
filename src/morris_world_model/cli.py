@@ -586,15 +586,15 @@ def _model_player_factory(
     from .critic import load_critic
     from .model import load_checkpoint
     from .model_player import ModelOpponent
+    from .torch_networks import TorchNetworks
 
-    world_model = load_checkpoint(checkpoint, device)
-    critic = load_critic(critic_path, device)
-    return lambda: ModelOpponent(
-        world_model,
-        critic,
-        args.lookahead,
+    networks = TorchNetworks(
+        load_checkpoint(checkpoint, device),
+        load_critic(critic_path, device),
         device,
-        quiescence_turns=args.quiescence,
+    )
+    return lambda: ModelOpponent(
+        networks, args.lookahead, quiescence_turns=args.quiescence
     )
 
 

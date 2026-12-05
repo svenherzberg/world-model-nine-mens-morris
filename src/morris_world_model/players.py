@@ -12,10 +12,14 @@ from __future__ import annotations
 import multiprocessing
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from .opponents import Opponent, RandomOpponent
+
+if TYPE_CHECKING:
+    from .torch_networks import TorchNetworks
 
 
 def game_seed(seed: int, game: int) -> int:
@@ -46,26 +50,26 @@ def model_player(
     from .diagnostics import OracleLatentPlayer
     from .model_player import ModelOpponent
 
-    world_model, critic_net = _networks(checkpoint, critic)
     player = OracleLatentPlayer if oracle else ModelOpponent
     return player(
-        world_model,
-        critic_net,
+        _networks(checkpoint, critic),
         lookahead,
-        "cpu",
         seed=game_seed(seed, game),
         quiescence_turns=quiescence,
     )
 
 
 @lru_cache(maxsize=4)
-def _networks(checkpoint: Path, critic: Path) -> tuple:
+def _networks(checkpoint: Path, critic: Path) -> TorchNetworks:
     """Load both networks once per process."""
     import torch
 
     from .critic import load_critic
     from .model import load_checkpoint
+    from .torch_networks import TorchNetworks
 
     if multiprocessing.parent_process() is not None:
         torch.set_num_threads(1)  # many processes, one game each
-    return load_checkpoint(checkpoint, "cpu"), load_critic(critic, "cpu")
+    return TorchNetworks(
+        load_checkpoint(checkpoint, "cpu"), load_critic(critic, "cpu")
+    )

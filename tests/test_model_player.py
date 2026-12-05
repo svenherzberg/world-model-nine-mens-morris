@@ -24,13 +24,19 @@ from morris_world_model.referee import (  # noqa: E402
     TURNS_WITHOUT_MILL,
     Referee,
 )
+from morris_world_model.torch_networks import TorchNetworks  # noqa: E402
 
 SMALL = ModelConfig(latent_dim=8, hidden_dim=16, action_dim=4)
 
 
+def _networks(critic: Critic | None = None) -> TorchNetworks:
+    """Untrained small networks; the same weights for the same seed."""
+    return TorchNetworks(JEPAWorldModel(SMALL), critic or Critic(8, 8))
+
+
 def _player() -> ModelOpponent:
     torch.manual_seed(0)
-    return ModelOpponent(JEPAWorldModel(SMALL), Critic(8, 8), seed=0)
+    return ModelOpponent(_networks(), seed=0)
 
 
 def test_plays_a_legal_move() -> None:
@@ -62,10 +68,7 @@ def _judging_alike(chance: float, seed: int) -> ModelOpponent:
     """Looks one turn ahead; only the referee tells moves apart."""
     torch.manual_seed(0)
     return ModelOpponent(
-        JEPAWorldModel(SMALL),
-        _FixedCritic(chance),
-        lookahead_turns=1,
-        seed=seed,
+        _networks(_FixedCritic(chance)), lookahead_turns=1, seed=seed
     )
 
 
@@ -146,9 +149,7 @@ def test_alpha_beta_finds_the_minimax_best_move(lookahead: int) -> None:
         steps = play_random_game(rng, max_plies=plies)
         state = steps[-1][2]
         torch.manual_seed(plies)
-        player = ModelOpponent(
-            JEPAWorldModel(SMALL), Critic(8, 8), lookahead, seed=0
-        )
+        player = ModelOpponent(_networks(), lookahead, seed=0)
         me = state.to_move
         values = {}
         with torch.no_grad():
@@ -182,7 +183,7 @@ def test_the_oracle_judges_real_positions() -> None:
     from morris_world_model.diagnostics import OracleLatentPlayer
 
     torch.manual_seed(0)
-    oracle = OracleLatentPlayer(JEPAWorldModel(SMALL), Critic(8, 8), seed=0)
+    oracle = OracleLatentPlayer(_networks(), seed=0)
     state = initial_state()
     assert oracle.choose(state) in legal_actions(state)
 
