@@ -243,6 +243,9 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Search trace: how the planner ranks candidate sequences
 - [x] Latent space: linear probes and figure
 - [x] Live demo with a recorded fallback; CI on Linux and macOS
+- [x] Browser game with a random opponent
+- [ ] The world model as a player (critic + lookahead), see
+      [developer-notes](developer-notes/2026-12-05-playing-to-win.md)
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
 
