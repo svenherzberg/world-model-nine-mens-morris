@@ -38,3 +38,13 @@ def test_imagined_distance_is_zero_for_a_perfect_model() -> None:
     # Without moves, start and goal coincide and the encoder equals its
     # EMA copy, so the imagined distance must be zero.
     assert planner.imagined_distance(start, [], start) == pytest.approx(0.0)
+
+
+def test_encoded_distance_of_a_position_to_itself_is_zero() -> None:
+    model = JEPAWorldModel(SMALL)
+    planner = BeamSearchPlanner(model, beam_width=8, device="cpu")
+    puzzle = random_puzzle(
+        np.random.default_rng(2), horizon=1, max_opening_plies=10
+    )
+    assert planner.encoded_distance(puzzle.goal, puzzle.goal) == 0.0
+    assert planner.encoded_distance(puzzle.start, puzzle.goal) > 0.0

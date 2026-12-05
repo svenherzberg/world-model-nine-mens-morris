@@ -4,6 +4,7 @@ from conftest import make_state
 from morris_world_model.game import Action, ActionKind, Player
 from morris_world_model.render import (
     describe_actions,
+    describe_differences,
     render_board,
     render_state,
     side_by_side,
@@ -36,3 +37,14 @@ def test_describe_actions_tracks_the_player() -> None:
         "White places on 4",
         "Black places on 7",
     ]
+
+
+def test_describe_differences_lists_every_difference() -> None:
+    expected = make_state(white=[0], black=[5], in_hand=(3, 4))
+    actual = make_state(
+        white=[1], black=[5], to_move=Player.BLACK, in_hand=(3, 4)
+    )
+    assert describe_differences(expected, actual) == (
+        "point 0 W vs +; point 1 + vs W; to move White vs Black"
+    )
+    assert describe_differences(expected, expected) == "none"

@@ -106,6 +106,11 @@ def _add_plan_command(commands: argparse._SubParsersAction) -> None:
         default=PlanConfig.show,
         help="number of puzzles printed in full",
     )
+    plan.add_argument(
+        "--show-failures",
+        action="store_true",
+        help="also print every failed puzzle in full",
+    )
     plan.add_argument("--device", default=PlanConfig.device)
     plan.add_argument("--seed", type=int, default=PlanConfig.seed)
 
@@ -144,6 +149,7 @@ def _plan(args: argparse.Namespace) -> None:
         beam_width=args.beam_width,
         num_puzzles=args.puzzles,
         show=args.show,
+        show_failures=args.show_failures,
         device=args.device,
         seed=args.seed,
     )

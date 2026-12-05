@@ -53,5 +53,6 @@ class PlanConfig:
     num_puzzles: int = 20
     max_opening_plies: int = 60  # how deep into a game puzzles start
     show: int = 1  # puzzles printed in full
+    show_failures: bool = False  # also print every failed puzzle
     seed: int = 0
     device: str = "auto"

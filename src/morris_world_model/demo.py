@@ -11,8 +11,13 @@ from .config import PlanConfig
 from .device import resolve_device
 from .model import load_checkpoint
 from .planning import BeamSearchPlanner, Plan
-from .puzzles import Puzzle, random_puzzle, solves
-from .render import describe_actions, render_state, side_by_side
+from .puzzles import Puzzle, execute, random_puzzle, solves
+from .render import (
+    describe_actions,
+    describe_differences,
+    render_state,
+    side_by_side,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +38,8 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
         solved += success
         if not success and _is_model_error(puzzle, plan, planner):
             model_errors += 1
-        if index < config.show:
-            logger.info(_report(puzzle, plan, success, planner))
+        if index < config.show or (config.show_failures and not success):
+            logger.info(_report(index, puzzle, plan, success, planner))
 
     rate = solved / config.num_puzzles
     failures = config.num_puzzles - solved
@@ -70,7 +75,11 @@ def _is_model_error(
 
 
 def _report(
-    puzzle: Puzzle, plan: Plan, success: bool, planner: BeamSearchPlanner
+    index: int,
+    puzzle: Puzzle,
+    plan: Plan,
+    success: bool,
+    planner: BeamSearchPlanner,
 ) -> str:
     known = planner.imagined_distance(
         puzzle.start, puzzle.solution, puzzle.goal
@@ -81,16 +90,43 @@ def _report(
     )
     lines = [
         "",
+        f"PUZZLE {index}",
         boards,
         "",
         f"Known solution (imagined distance {known:.3f}):",
         *_indent(describe_actions(puzzle.start, puzzle.solution)),
         f"Plan (imagined distance {plan.distance:.3f}):",
         *_indent(describe_actions(puzzle.start, plan.actions)),
-        "Result: " + ("reaches the goal" if success else "misses the goal"),
-        "",
     ]
+    if success:
+        lines.append("Result: reaches the goal")
+    else:
+        lines.extend(_miss_details(puzzle, plan, planner))
+    lines.append("")
     return "\n".join(lines)
+
+
+def _miss_details(
+    puzzle: Puzzle, plan: Plan, planner: BeamSearchPlanner
+) -> list[str]:
+    """Where the plan really ends, and how far that is from the goal.
+
+    ``encoded distance`` compares the real end position with the goal,
+    both through the target encoder. Close to zero means the encoder
+    cannot tell the two positions apart. Large, while the imagined
+    distance is small, means the predictor imagined the plan wrongly.
+    """
+    reached = execute(puzzle.start, plan.actions)
+    encoded = planner.encoded_distance(reached, puzzle.goal)
+    return [
+        "Result: misses the goal",
+        side_by_side(
+            "GOAL\n" + render_state(puzzle.goal),
+            "PLAN ENDS IN\n" + render_state(reached),
+        ),
+        f"Differences: {describe_differences(puzzle.goal, reached)}",
+        f"Encoded distance of the real end position: {encoded:.3f}",
+    ]
 
 
 def _indent(lines: list[str]) -> list[str]:

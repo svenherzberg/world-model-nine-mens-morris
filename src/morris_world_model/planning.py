@@ -115,6 +115,17 @@ class BeamSearchPlanner:
         goal_latent = self.model.encode_target(self._features(goal))
         return _distance(latent[0], goal_latent[0])
 
+    @torch.no_grad()
+    def encoded_distance(self, a: GameState, b: GameState) -> float:
+        """Distance of two real positions in the target encoder's space.
+
+        Nothing is imagined here. Close to zero for two different
+        positions means the encoder cannot tell them apart.
+        """
+        latent_a = self.model.encode_target(self._features(a))
+        latent_b = self.model.encode_target(self._features(b))
+        return _distance(latent_a[0], latent_b[0])
+
     def _imagine_step(
         self, candidates: list[tuple[_Node, Action]]
     ) -> torch.Tensor:

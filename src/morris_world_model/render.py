@@ -67,6 +67,28 @@ def side_by_side(left: str, right: str, gap: int = 6) -> str:
     )
 
 
+def describe_differences(expected: GameState, actual: GameState) -> str:
+    """Everything that differs between two states, e.g. for a missed goal."""
+    parts = [
+        f"point {point} {_SYMBOLS[want]} vs {_SYMBOLS[got]}"
+        for point, (want, got) in enumerate(
+            zip(expected.board, actual.board, strict=True)
+        )
+        if want != got
+    ]
+    if expected.to_move != actual.to_move:
+        parts.append(
+            f"to move {_NAMES[expected.to_move]} vs {_NAMES[actual.to_move]}"
+        )
+    if expected.in_hand != actual.in_hand:
+        parts.append(f"in hand {expected.in_hand} vs {actual.in_hand}")
+    if expected.must_remove != actual.must_remove:
+        parts.append(
+            f"must remove {expected.must_remove} vs {actual.must_remove}"
+        )
+    return "; ".join(parts) or "none"
+
+
 def describe_actions(start: GameState, actions: Iterable[Action]) -> list[str]:
     """Human-readable moves, e.g. ``White moves 4 -> 7``."""
     lines = []
