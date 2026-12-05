@@ -26,3 +26,16 @@ def test_match_alternates_colours() -> None:
     black = result.as_black
     assert white.wins + white.draws + white.losses == 3
     assert black.wins + black.draws + black.losses == 3
+
+
+def test_match_records_lengths_and_move_times() -> None:
+    result = run_match(RandomOpponent(seed=0), RandomOpponent(seed=1), 4)
+    assert len(result.game_lengths) == 4
+    assert all(length > 0 for length in result.game_lengths)
+    assert len(result.move_seconds) >= sum(result.game_lengths) // 2 - 4
+    assert all(seconds >= 0 for seconds in result.move_seconds)
+
+
+def test_points_count_draws_as_half() -> None:
+    score = Score(wins=1, draws=2, losses=1)
+    assert score.points == 0.5
