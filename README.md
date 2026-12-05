@@ -89,7 +89,8 @@ from this position to that one?", not "how do I beat an opponent?".
 ### What the rules engine does, and what it doesn't
 
 The rules engine in `game.py` generates the training games, lists the
-legal candidate moves during planning and checks the result. Where a
+legal candidate moves during planning (including who makes them) and
+checks the result. Where a
 move leads is never looked up: the model has to imagine it, and
 everything it knows about that comes from observed transitions.
 

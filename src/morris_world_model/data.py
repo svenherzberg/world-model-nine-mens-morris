@@ -77,7 +77,7 @@ def generate_transitions(
     for game_id in range(num_games):
         for state, action, next_state in play_random_game(rng, max_plies):
             states.append(encode_state(state))
-            actions.append(action_to_id(action))
+            actions.append(action_to_id(action, state.to_move))
             next_states.append(encode_state(next_state))
             game_ids.append(game_id)
         if (game_id + 1) % log_every == 0:

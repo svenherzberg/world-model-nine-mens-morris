@@ -62,7 +62,7 @@ def successor_accuracy(
             [encode_state(apply_action(state, a)) for a in actions]
         )
         action_ids = torch.tensor(
-            [action_to_id(a) for a in actions], device=device
+            [action_to_id(a, state.to_move) for a in actions], device=device
         )
         current = torch.from_numpy(features).to(device)
         current = current.expand(len(actions), -1)

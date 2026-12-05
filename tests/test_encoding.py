@@ -11,12 +11,26 @@ from morris_world_model.encoding import (
     encode_state,
     id_to_action,
 )
-from morris_world_model.game import NUM_POINTS, initial_state
+from morris_world_model.game import (
+    NUM_POINTS,
+    Action,
+    ActionKind,
+    Player,
+    initial_state,
+)
 
 
 def test_action_ids_round_trip() -> None:
     for action_id in range(NUM_ACTIONS):
-        assert action_to_id(id_to_action(action_id)) == action_id
+        action, player = id_to_action(action_id)
+        assert action_to_id(action, player) == action_id
+
+
+def test_action_ids_depend_on_the_player() -> None:
+    action = Action(ActionKind.PLACE, 4)
+    assert action_to_id(action, Player.WHITE) != action_to_id(
+        action, Player.BLACK
+    )
 
 
 def test_initial_state_encoding() -> None:

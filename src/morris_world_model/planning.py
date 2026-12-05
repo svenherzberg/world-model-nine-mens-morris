@@ -7,8 +7,9 @@ sequence whose *imagined* outcome is closest to the goal:
     latent    = predictor(latent, move)   # once per move
     cost      = || latent - target_encoder(goal) ||
 
-The rules engine is only asked which moves are legal. Where a move
-leads is never looked up: it is imagined by the world model.
+The rules engine is only asked which moves are legal and who makes
+them. Where a move leads is never looked up: it is imagined by the
+world model.
 
 Both players' moves are planned. The planner answers "how do I get from
 this position to that one?", not "how do I beat an opponent?".
@@ -107,11 +108,13 @@ class BeamSearchPlanner:
         for the right one point to a modelling error.
         """
         latent = self.model.encoder(self._features(start))
+        state = start  # the engine only tells whose turn it is
         for action in actions:
             action_id = torch.tensor(
-                [action_to_id(action)], device=self.device
+                [action_to_id(action, state.to_move)], device=self.device
             )
             latent = self.model.predictor(latent, action_id)
+            state = apply_action(state, action)
         goal_latent = self.model.encode_target(self._features(goal))
         return _distance(latent[0], goal_latent[0])
 
@@ -135,7 +138,10 @@ class BeamSearchPlanner:
         # close to the encoder; errors still add up with every step.
         latents = torch.stack([node.latent for node, _ in candidates])
         action_ids = torch.tensor(
-            [action_to_id(action) for _, action in candidates],
+            [
+                action_to_id(action, node.state.to_move)
+                for node, action in candidates
+            ],
             device=self.device,
         )
         return self.model.predictor(latents, action_ids)

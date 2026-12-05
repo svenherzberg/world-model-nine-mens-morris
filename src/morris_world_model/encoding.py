@@ -11,11 +11,17 @@ The board alone is not enough: the same board can have different
 successors depending on who is to move, how many pieces are still in
 hand and whether a piece must be removed next.
 
-Action ids (``NUM_ACTIONS`` in total):
+Action ids (``NUM_ACTIONS`` in total) include the player who acts:
 
 * ``0 .. 23``: place a piece on a point
 * ``24 .. 599``: move a piece, ``24 + origin * 24 + target``
 * ``600 .. 623``: remove an opponent piece from a point
+* ``+ 624`` if Black acts
+
+"White places on 4" and "Black places on 4" are different actions. If
+the player were left out, the predictor would have to remember whose
+turn it is from its own imagined latents, which fails after a few
+imagined moves: it then mixes up which colour went where.
 """
 
 from __future__ import annotations
@@ -42,7 +48,8 @@ STATE_DIM = _BOARD_FEATURES + 4
 
 _MOVE_OFFSET = NUM_POINTS
 _REMOVE_OFFSET = _MOVE_OFFSET + NUM_POINTS * NUM_POINTS
-NUM_ACTIONS = _REMOVE_OFFSET + NUM_POINTS
+_ACTIONS_PER_PLAYER = _REMOVE_OFFSET + NUM_POINTS
+NUM_ACTIONS = 2 * _ACTIONS_PER_PLAYER
 
 
 def encode_state(state: GameState) -> np.ndarray:
@@ -69,7 +76,26 @@ def decode_state(features: np.ndarray) -> GameState:
     return GameState(board, to_move, in_hand, must_remove)
 
 
-def action_to_id(action: Action) -> int:
+def action_to_id(action: Action, player: Player) -> int:
+    """Id of ``action`` played by ``player``."""
+    return _player_offset(player) + _action_index(action)
+
+
+def id_to_action(action_id: int) -> tuple[Action, Player]:
+    if not 0 <= action_id < NUM_ACTIONS:
+        raise ValueError(f"action id out of range: {action_id}")
+    player_index, index = divmod(action_id, _ACTIONS_PER_PLAYER)
+    player = Player.WHITE if player_index == 0 else Player.BLACK
+    if index < _MOVE_OFFSET:
+        return Action(ActionKind.PLACE, index), player
+    if index < _REMOVE_OFFSET:
+        origin, target = divmod(index - _MOVE_OFFSET, NUM_POINTS)
+        return Action(ActionKind.MOVE, target, origin), player
+    return Action(ActionKind.REMOVE, index - _REMOVE_OFFSET), player
+
+
+def _action_index(action: Action) -> int:
+    """Position of ``action`` among the actions of one player."""
     if action.kind is ActionKind.PLACE:
         return action.target
     if action.kind is ActionKind.MOVE:
@@ -78,15 +104,8 @@ def action_to_id(action: Action) -> int:
     return _REMOVE_OFFSET + action.target
 
 
-def id_to_action(action_id: int) -> Action:
-    if not 0 <= action_id < NUM_ACTIONS:
-        raise ValueError(f"action id out of range: {action_id}")
-    if action_id < _MOVE_OFFSET:
-        return Action(ActionKind.PLACE, action_id)
-    if action_id < _REMOVE_OFFSET:
-        origin, target = divmod(action_id - _MOVE_OFFSET, NUM_POINTS)
-        return Action(ActionKind.MOVE, target, origin)
-    return Action(ActionKind.REMOVE, action_id - _REMOVE_OFFSET)
+def _player_offset(player: Player) -> int:
+    return 0 if player is Player.WHITE else _ACTIONS_PER_PLAYER
 
 
 def _unscale_hand(value: float) -> int:
