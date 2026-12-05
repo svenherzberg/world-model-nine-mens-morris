@@ -19,6 +19,7 @@ import argparse
 import logging
 import os
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -311,6 +312,12 @@ def _add_match_command(commands: argparse._SubParsersAction) -> None:
     )
     match.add_argument("--games", type=int, default=MatchConfig.games)
     match.add_argument(
+        "--processes",
+        type=int,
+        default=0,
+        help="games played in parallel, 0 = one per CPU core",
+    )
+    match.add_argument(
         "--oracle-latents",
         action="store_true",
         help="diagnostic: judge the real positions instead of imagined "
@@ -534,18 +541,27 @@ def _llm(args: argparse.Namespace) -> None:
 
 
 def _match(args: argparse.Namespace) -> None:
-    from .device import resolve_device
-    from .engine import AlphaBetaOpponent
-    from .match import run_match
+    from .match import PlayerFactory, run_match
+    from .players import alphabeta_player, model_player, random_player
 
-    device = resolve_device(args.device)
-    make_model = _model_player_factory(
-        args, device, seed=args.seed, oracle=args.oracle_latents
+    checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
+    critic = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
+    _require_file(checkpoint, "trained model", "train")
+    _require_file(critic, "trained critic", "train-critic")
+
+    make_model = partial(
+        model_player,
+        checkpoint,
+        critic,
+        args.lookahead,
+        args.quiescence,
+        args.oracle_latents,
+        args.seed,
     )
-    opponent: Opponent = RandomOpponent(seed=args.seed)
+    make_opponent: PlayerFactory = partial(random_player, args.seed)
     if args.opponent == "alphabeta":
-        opponent = AlphaBetaOpponent(args.depth, seed=args.seed)
-    run_match(make_model(), opponent, args.games)
+        make_opponent = partial(alphabeta_player, args.depth, args.seed)
+    run_match(make_model, make_opponent, args.games, args.processes)
 
 
 def _play(args: argparse.Namespace) -> None:
@@ -558,36 +574,26 @@ def _play(args: argparse.Namespace) -> None:
 
 
 def _model_player_factory(
-    args: argparse.Namespace,
-    device: object,
-    seed: int | None = None,
-    oracle: bool = False,
+    args: argparse.Namespace, device: object
 ) -> Callable[[], Opponent]:
-    """Load both networks once; every game gets a fresh player.
-
-    ``seed`` fixes how ties between equally good moves are broken, for
-    reproducible matches; ``None`` varies the play. ``oracle`` gives the
-    diagnostic player that judges real instead of imagined positions.
-    """
+    """Load both networks once; every game in the browser gets a fresh
+    player, with ties between equally good moves broken at random."""
     checkpoint = _own_or_pretrained(args.checkpoint, DEFAULT_CHECKPOINT_PATH)
     critic_path = _own_or_pretrained(args.critic, DEFAULT_CRITIC_PATH)
     _require_file(checkpoint, "trained model", "train")
     _require_file(critic_path, "trained critic", "train-critic")
 
     from .critic import load_critic
-    from .diagnostics import OracleLatentPlayer
     from .model import load_checkpoint
     from .model_player import ModelOpponent
 
     world_model = load_checkpoint(checkpoint, device)
     critic = load_critic(critic_path, device)
-    player = OracleLatentPlayer if oracle else ModelOpponent
-    return lambda: player(
+    return lambda: ModelOpponent(
         world_model,
         critic,
         args.lookahead,
         device,
-        seed=seed,
         quiescence_turns=args.quiescence,
     )
 

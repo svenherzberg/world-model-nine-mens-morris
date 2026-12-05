@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import logging
+import multiprocessing
+import os
 import time
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
+from functools import partial
 
 import numpy as np
 
@@ -54,6 +58,11 @@ class MatchResult:
     move_seconds: list[float] = field(default_factory=list)  # the player's
 
 
+# Makes the player for game number n; must be picklable (a module-level
+# function or a functools.partial of one) to run games in parallel.
+PlayerFactory = Callable[[int], Opponent]
+
+
 class _Timed:
     """Wraps a player and records how long each of its choices takes."""
 
@@ -76,24 +85,60 @@ def play_game(white: Opponent, black: Opponent) -> Player | None:
     return _play(white, black)[0]
 
 
-def run_match(player: Opponent, opponent: Opponent, games: int) -> MatchResult:
-    """``games`` games, ``player`` alternating between White and Black."""
+def run_match(
+    make_player: PlayerFactory,
+    make_opponent: PlayerFactory,
+    games: int,
+    processes: int = 1,
+) -> MatchResult:
+    """``games`` games, the player alternating between White and Black.
+
+    Every game gets fresh players. ``processes``: games played in
+    parallel, 0 = one per CPU core.
+    """
     result = MatchResult()
-    timed = _Timed(player, result.move_seconds)
-    for game in range(games):
+    play = partial(_play_one, make_player, make_opponent)
+    names = ("", "")
+    for game, (outcome, length, seconds, game_names) in enumerate(
+        _map(play, range(games), processes)
+    ):
+        names = game_names
         side = Player.WHITE if game % 2 == 0 else Player.BLACK
-        if side is Player.WHITE:
-            outcome, length = _play(timed, opponent)
-        else:
-            outcome, length = _play(opponent, timed)
         result.game_lengths.append(length)
+        result.move_seconds.extend(seconds)
         result.total.add(outcome, side)
         by_side = result.as_white if side is Player.WHITE else result.as_black
         by_side.add(outcome, side)
         if (game + 1) % 10 == 0:
             logger.info("%d / %d games: %s", game + 1, games, result.total)
-    _log_summary(player, opponent, result)
+    _log_summary(*names, result)
     return result
+
+
+def _play_one(
+    make_player: PlayerFactory, make_opponent: PlayerFactory, game: int
+) -> tuple[Player | None, int, list[float], tuple[str, str]]:
+    """Game number ``game``: the player is White in even games."""
+    seconds: list[float] = []
+    player = _Timed(make_player(game), seconds)
+    opponent = make_opponent(game)
+    if game % 2 == 0:
+        outcome, length = _play(player, opponent)
+    else:
+        outcome, length = _play(opponent, player)
+    return outcome, length, seconds, (player.name, opponent.name)
+
+
+def _map(
+    play: Callable[[int], tuple], games: Iterable[int], processes: int
+) -> Iterator[tuple]:
+    """``play`` for every game, in order; in parallel if asked to."""
+    processes = processes or os.cpu_count() or 1
+    if processes == 1:
+        yield from map(play, games)
+        return
+    with multiprocessing.Pool(processes) as pool:
+        yield from pool.imap(play, games)
 
 
 def _play(white: Opponent, black: Opponent) -> tuple[Player | None, int]:
@@ -103,13 +148,11 @@ def _play(white: Opponent, black: Opponent) -> tuple[Player | None, int]:
     return winner(final), len(steps)
 
 
-def _log_summary(
-    player: Opponent, opponent: Opponent, result: MatchResult
-) -> None:
+def _log_summary(player: str, opponent: str, result: MatchResult) -> None:
     logger.info(
         "%s against %s: %s (as White: %s; as Black: %s)",
-        player.name,
-        opponent.name,
+        player,
+        opponent,
         result.total,
         result.as_white,
         result.as_black,
@@ -122,7 +165,7 @@ def _log_summary(
         lengths.mean(),
         lengths.min(),
         lengths.max(),
-        player.name,
+        player,
         seconds.mean() if len(seconds) else 0.0,
         seconds.max() if len(seconds) else 0.0,
     )
