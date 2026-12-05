@@ -160,6 +160,14 @@ def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
     critic.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
     _add_data_argument(critic)
     critic.add_argument("--epochs", type=int, default=CriticConfig.epochs)
+    critic.add_argument(
+        "--hidden-dim", type=int, default=CriticConfig.hidden_dim
+    )
+    critic.add_argument(
+        "--draws",
+        action="store_true",
+        help="games without a winner count as 1/2 instead of not at all",
+    )
     critic.add_argument("--device", default=CriticConfig.device)
     critic.add_argument("--seed", type=int, default=CriticConfig.seed)
 
@@ -371,7 +379,11 @@ def _train_critic(args: argparse.Namespace) -> None:
 
     device = resolve_device(args.device)
     critic_config = CriticConfig(
-        epochs=args.epochs, seed=args.seed, device=args.device
+        hidden_dim=args.hidden_dim,
+        draws=args.draws,
+        epochs=args.epochs,
+        seed=args.seed,
+        device=args.device,
     )
     world_model = load_checkpoint(args.checkpoint, device)
     games = load_many(args.data)

@@ -121,8 +121,18 @@ def test_outcome_examples_add_the_final_positions() -> None:
     examples = outcome_examples(data)
     decided = data.outcomes != Outcome.UNDECIDED
     decided_games = len(np.unique(data.game_ids[decided]))
-    assert len(examples.white_wins) == decided.sum() + decided_games
-    assert set(np.unique(examples.white_wins)) <= {0.0, 1.0}
+    assert len(examples.white_score) == decided.sum() + decided_games
+    assert set(np.unique(examples.white_score)) <= {0.0, 1.0}
+
+
+def test_outcome_examples_can_count_draws_as_half() -> None:
+    data = generate_transitions(num_games=12, max_plies=40, seed=3)
+    examples = outcome_examples(data, draws=True)
+    games = len(np.unique(data.game_ids))
+    assert len(examples.white_score) == len(data) + games
+    undecided = data.outcomes == Outcome.UNDECIDED
+    assert undecided.any()  # 40 actions are too few to finish most games
+    assert 0.5 in set(np.unique(examples.white_score))
 
 
 def test_play_steps_stops_at_the_third_repetition() -> None:

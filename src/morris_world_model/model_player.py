@@ -213,8 +213,8 @@ class ModelOpponent:
         return self.world_model.predictor(start, action_ids)
 
     def _judge(self, latents: torch.Tensor, me: Player) -> list[float]:
-        white_wins = self.critic.white_wins(latents)
-        values = white_wins if me is Player.WHITE else 1.0 - white_wins
+        white_score = self.critic.white_score(latents)
+        values = white_score if me is Player.WHITE else 1.0 - white_score
         return values.tolist()
 
     def _features(self, state: GameState) -> torch.Tensor:

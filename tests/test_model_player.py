@@ -48,13 +48,13 @@ def test_finds_a_win_that_the_referee_confirms() -> None:
 
 
 class _FixedCritic(Critic):
-    """Judges every position alike: White wins with ``chance``."""
+    """Judges every position alike: White scores ``chance``."""
 
     def __init__(self, chance: float):
         super().__init__(SMALL.latent_dim, 8)
         self.chance = chance
 
-    def white_wins(self, latents: torch.Tensor) -> torch.Tensor:
+    def white_score(self, latents: torch.Tensor) -> torch.Tensor:
         return torch.full((len(latents),), self.chance)
 
 

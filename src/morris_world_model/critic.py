@@ -1,15 +1,16 @@
-"""The critic: how likely is White to win from this latent state?
+"""The critic: what does White score from this latent state?
 
 In LeCun's architecture, the critic is a trainable module that
 predicts future cost from the current state, so that the actor can
 plan towards good states. Here it is a small network on top of the
 frozen world model: input a latent from the target encoder, output
-the probability that White wins.
+White's expected score, between 0 (Black wins) and 1 (White wins).
 
 It is trained supervised, from the outcomes of recorded games (random
 or teacher games, see ``data.py``): no rewards during play, no
-reinforcement learning. Undecided games (cut off at the ply limit)
-carry no label and are left out.
+reinforcement learning. Games without a winner either count as one
+half for each side (``CriticConfig.draws``) or are left out; then the
+score is the chance that White wins a decided game.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 class Critic(nn.Module):
-    """Latent state -> logit of "White wins"."""
+    """Latent state -> logit of White's expected score."""
 
     def __init__(self, latent_dim: int, hidden_dim: int):
         super().__init__()
@@ -47,8 +48,8 @@ class Critic(nn.Module):
         return self.net(latents).squeeze(-1)
 
     @torch.no_grad()
-    def white_wins(self, latents: torch.Tensor) -> torch.Tensor:
-        """Probability that White wins, one value per latent."""
+    def white_score(self, latents: torch.Tensor) -> torch.Tensor:
+        """White's expected score, one value per latent."""
         return torch.sigmoid(self(latents))
 
 
@@ -59,12 +60,13 @@ def train_critic(
     device: torch.device,
 ) -> Critic:
     torch.manual_seed(config.seed)
-    examples = outcome_examples(transitions)
+    examples = outcome_examples(transitions, draws=config.draws)
     logger.info(
-        "%d positions from %d decided games (of %d games)",
-        len(examples.white_wins),
+        "%d positions from %d games (of %d games; draws %s)",
+        len(examples.white_score),
         len(np.unique(examples.game_ids)),
         len(np.unique(transitions.game_ids)),
+        "count as 1/2" if config.draws else "left out",
     )
 
     latents, labels = _latents_and_labels(world_model, examples, device)
@@ -94,12 +96,12 @@ def train_critic(
             with torch.no_grad():
                 logits = critic(val_x)
                 val_loss = loss_fn(logits, val_y).item()
-                accuracy = ((logits > 0).float() == val_y).float().mean()
+                accuracy = _winner_accuracy(logits, val_y)
             logger.info(
                 "critic epoch %3d | val loss %.4f | winner accuracy %.1f%%",
                 epoch,
                 val_loss,
-                100 * accuracy.item(),
+                100 * accuracy,
             )
     return critic.eval()
 
@@ -132,5 +134,14 @@ def _latents_and_labels(
     """Target-encoder latents: the space the predictor imagines in."""
     features = torch.from_numpy(examples.features).to(device)
     latents = world_model.encode_target(features)
-    labels = torch.from_numpy(examples.white_wins).to(device)
+    labels = torch.from_numpy(examples.white_score).to(device)
     return latents, labels
+
+
+def _winner_accuracy(logits: torch.Tensor, scores: torch.Tensor) -> float:
+    """How often the critic names the winner, over decided games."""
+    decided = scores != 0.5
+    if not decided.any():
+        return float("nan")
+    named = (logits[decided] > 0).float()
+    return (named == scores[decided]).float().mean().item()

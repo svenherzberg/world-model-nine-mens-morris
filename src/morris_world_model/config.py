@@ -69,6 +69,8 @@ class TrainConfig:
 @dataclass(frozen=True)
 class CriticConfig:
     hidden_dim: int = 64
+    # Games without a winner: one half for each side, or left out.
+    draws: bool = False
     epochs: int = 30
     batch_size: int = 512
     learning_rate: float = 1e-3

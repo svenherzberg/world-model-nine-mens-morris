@@ -39,7 +39,7 @@ class Outcome(IntEnum):
 
     WHITE_WINS = 0
     BLACK_WINS = 1
-    UNDECIDED = 2  # cut off at the maximum number of plies
+    UNDECIDED = 2  # a draw, or cut off at the maximum number of plies
 
 
 def game_outcome(final_state: GameState) -> Outcome:
@@ -76,25 +76,43 @@ class Transitions:
 
 @dataclass(frozen=True)
 class OutcomeExamples:
-    """Positions with a known winner: the critic's training data."""
+    """Positions with the result of their game: the critic's data."""
 
     features: np.ndarray  # (n, STATE_DIM)
-    white_wins: np.ndarray  # (n,) float32, 1.0 if White won that game
+    # White's score in that game: 1 win, 0 loss, 0.5 draw.
+    white_score: np.ndarray  # (n,) float32
     game_ids: np.ndarray  # (n,)
 
 
-def outcome_examples(transitions: Transitions) -> OutcomeExamples:
-    """Every position of every decided game, the final one included."""
-    decided = transitions.subset(transitions.outcomes != Outcome.UNDECIDED)
-    ids = decided.game_ids
+def white_score(outcomes: np.ndarray) -> np.ndarray:
+    """White's score for each outcome: 1 win, 0 loss, 0.5 no winner."""
+    score = np.full(len(outcomes), 0.5, dtype=np.float32)
+    score[outcomes == Outcome.WHITE_WINS] = 1.0
+    score[outcomes == Outcome.BLACK_WINS] = 0.0
+    return score
+
+
+def outcome_examples(
+    transitions: Transitions, draws: bool = False
+) -> OutcomeExamples:
+    """Every position of every game, the final one included.
+
+    Without ``draws`` only decided games count, and the score is the
+    winner. With ``draws`` the games without a winner count too, as
+    one half for each side.
+    """
+    games = transitions
+    if not draws:
+        games = transitions.subset(transitions.outcomes != Outcome.UNDECIDED)
+    ids = games.game_ids
     is_last = np.zeros(len(ids), dtype=bool)
     if len(ids):
         is_last = np.append(ids[1:] != ids[:-1], True)
-    features = np.concatenate([decided.states, decided.next_states[is_last]])
-    outcomes = np.concatenate([decided.outcomes, decided.outcomes[is_last]])
+    features = np.concatenate([games.states, games.next_states[is_last]])
+    outcomes = np.concatenate([games.outcomes, games.outcomes[is_last]])
     return OutcomeExamples(
         features=features,
-        white_wins=(outcomes == Outcome.WHITE_WINS).astype(np.float32),
+        white_score=white_score(outcomes),
         game_ids=np.concatenate([ids, ids[is_last]]),
     )
 
