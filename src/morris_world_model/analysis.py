@@ -73,9 +73,17 @@ def material(state: GameState) -> int:
 
 
 def collect_positions(
-    num_games: int, max_plies: int, max_positions: int, seed: int
+    num_games: int,
+    max_plies: int,
+    max_positions: int,
+    seed: int,
+    include_final: bool = False,
 ) -> Positions:
-    """Positions from random games, at most ``max_positions`` of them."""
+    """Positions from random games, at most ``max_positions`` of them.
+
+    With ``include_final``, the last position of every game is added,
+    which for decided games is the won (or lost) position itself.
+    """
     rng = np.random.default_rng(seed)
     rows: list[tuple[np.ndarray, int, int, int, int]] = []
     for game_id in range(num_games):
@@ -83,7 +91,10 @@ def collect_positions(
         if not steps:
             continue
         outcome = _outcome(steps[-1][2])
-        for state, _, _ in steps:
+        states = [state for state, _, _ in steps]
+        if include_final:
+            states.append(steps[-1][2])
+        for state in states:
             rows.append(
                 (
                     encode_state(state),
@@ -134,7 +145,7 @@ def probe(
     seed: int = 0,
 ) -> ProbeResults:
     """Linear probes, trained and tested on different games."""
-    is_test = _test_games(positions.game_ids, test_fraction, seed)
+    is_test = held_out_games(positions.game_ids, test_fraction, seed)
     train, test = ~is_test, is_test
 
     phase_accuracy = _classify(
@@ -188,7 +199,7 @@ def outcome_direction(
     a separation between the two groups is not fitted, but found.
     Empty if the training games do not contain wins of both players.
     """
-    is_test = _test_games(positions.game_ids, test_fraction, seed)
+    is_test = held_out_games(positions.game_ids, test_fraction, seed)
     decided = positions.outcomes != Outcome.UNDECIDED
     train, test = ~is_test & decided, is_test & decided
     if len(np.unique(positions.outcomes[train])) < 2:
@@ -209,9 +220,10 @@ def _outcome(final_state: GameState) -> Outcome:
     return Outcome.UNDECIDED
 
 
-def _test_games(
+def held_out_games(
     game_ids: np.ndarray, test_fraction: float, seed: int
 ) -> np.ndarray:
+    """Mask of rows from a random ``test_fraction`` of the games."""
     games = np.unique(game_ids)
     rng = np.random.default_rng(seed)
     count = max(1, int(len(games) * test_fraction))

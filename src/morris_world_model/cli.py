@@ -4,6 +4,7 @@ Usage::
 
     python -m morris_world_model generate   # record self-play games
     python -m morris_world_model train      # train the world model
+    python -m morris_world_model train-critic  # learn who wins
     python -m morris_world_model plan       # solve planning puzzles
     python -m morris_world_model latent     # inspect the latent space
     python -m morris_world_model llm        # same puzzles for an LLM
@@ -20,8 +21,10 @@ from pathlib import Path
 
 from .config import (
     DEFAULT_CHECKPOINT_PATH,
+    DEFAULT_CRITIC_PATH,
     DEFAULT_DATA_PATH,
     DEFAULT_FIGURE_PATH,
+    CriticConfig,
     DataConfig,
     LatentConfig,
     LlmConfig,
@@ -43,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     _add_generate_command(commands)
     _add_train_command(commands)
+    _add_train_critic_command(commands)
     _add_plan_command(commands)
     _add_latent_command(commands)
     _add_llm_command(commands)
@@ -56,6 +60,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     handlers = {
         "generate": _generate,
         "train": _train,
+        "train-critic": _train_critic,
         "plan": _plan,
         "latent": _latent,
         "llm": _llm,
@@ -101,6 +106,21 @@ def _add_train_command(commands: argparse._SubParsersAction) -> None:
     )
     train.add_argument("--device", default=TrainConfig.device)
     train.add_argument("--seed", type=int, default=TrainConfig.seed)
+
+
+def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
+    critic = commands.add_parser(
+        "train-critic",
+        help="learn from game outcomes how likely White is to win",
+    )
+    critic.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    critic.add_argument("--critic", type=Path, default=DEFAULT_CRITIC_PATH)
+    critic.add_argument("--games", type=int, default=CriticConfig.num_games)
+    critic.add_argument("--epochs", type=int, default=CriticConfig.epochs)
+    critic.add_argument("--device", default=CriticConfig.device)
+    critic.add_argument("--seed", type=int, default=CriticConfig.seed)
 
 
 def _add_plan_command(commands: argparse._SubParsersAction) -> None:
@@ -215,6 +235,26 @@ def _train(args: argparse.Namespace) -> None:
         seed=args.seed,
     )
     train(args.data, args.checkpoint, ModelConfig(), train_config)
+
+
+def _train_critic(args: argparse.Namespace) -> None:
+    _require_file(args.checkpoint, "trained model", "train")
+
+    from .critic import save_critic, train_critic
+    from .device import resolve_device
+    from .model import load_checkpoint
+
+    device = resolve_device(args.device)
+    critic_config = CriticConfig(
+        num_games=args.games,
+        epochs=args.epochs,
+        seed=args.seed,
+        device=args.device,
+    )
+    world_model = load_checkpoint(args.checkpoint, device)
+    critic = train_critic(world_model, critic_config, device)
+    save_critic(critic, critic_config, args.critic)
+    logger.info("saved critic to %s", args.critic)
 
 
 def _plan(args: argparse.Namespace) -> None:

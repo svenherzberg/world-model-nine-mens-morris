@@ -9,6 +9,7 @@ from .encoding import NUM_ACTIONS, STATE_DIM
 
 DEFAULT_DATA_PATH = Path("data/transitions.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
+DEFAULT_CRITIC_PATH = Path("checkpoints/critic.pt")
 DEFAULT_FIGURE_PATH = Path("figures/latent_space.png")
 DEFAULT_ANSWERS_PATH = Path("results/llm_answers.jsonl")
 
@@ -46,6 +47,20 @@ class TrainConfig:
     eval_states: int = 200  # positions used for the successor accuracy
     seed: int = 0
     device: str = "auto"  # "auto", "cpu", "cuda" or "mps"
+
+
+@dataclass(frozen=True)
+class CriticConfig:
+    num_games: int = 2000  # random games to learn outcomes from
+    max_plies: int = 200
+    max_positions: int = 200_000
+    hidden_dim: int = 64
+    epochs: int = 30
+    batch_size: int = 512
+    learning_rate: float = 1e-3
+    val_fraction: float = 0.1
+    seed: int = 2  # world-model data uses seed 0, the latent report 1
+    device: str = "auto"
 
 
 @dataclass(frozen=True)
