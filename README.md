@@ -286,8 +286,12 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Alpha-beta engine as teacher and benchmark (step 3): with teacher
       games the model holds a one-move engine even and loses to deeper
       search ([notes](developer-notes/2026-12-05-teacher-ladder.md))
+- [x] Lookahead of three turns measured: not worth it against depth 2
+      ([notes](developer-notes/2026-12-05-lookahead.md))
+- [x] Trained networks ship with the package; draws by repetition
+- [ ] The model's search knows the repetition rule
+      ([notes](developer-notes/2026-12-05-shipped-model.md))
 - [ ] Learn from games against people (step 2)
-- [ ] Deeper lookahead for the model; draws by repetition
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
 
