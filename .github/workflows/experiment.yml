@@ -13,7 +13,8 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Training rounds with sparring games need several hours.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v5
 
