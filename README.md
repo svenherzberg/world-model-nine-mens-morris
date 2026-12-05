@@ -166,7 +166,8 @@ The opponent is the world model. It needs a critic first, a small
 network that learned from game outcomes who is likely to win:
 
 ```bash
-python -m morris_world_model train-critic   # after train
+python -m morris_world_model teacher        # engine games to learn from
+python -m morris_world_model train-critic --data data/transitions.npz data/teacher.npz
 python -m morris_world_model play           # or --opponent random
 python -m morris_world_model match          # 100 games against random moves
 python -m morris_world_model match --opponent alphabeta --depth 2
@@ -177,7 +178,8 @@ of yours, assumes you pick the reply that is worst for it, and judges
 the imagined positions with the critic: planning with a world model
 and a critic, as in LeCun's architecture, no reinforcement learning.
 The rules engine only referees (legal moves, whose turn, game over).
-Expect a weak player: the critic learned from random games.
+Expect a modest player: with teacher games it holds a one-move
+alpha-beta engine even, and loses to deeper search.
 
 ## Live demo and fallback recording
 
@@ -269,8 +271,11 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] The world model as a player: critic + lookahead, 100 of 100 games
       won against random moves
       ([notes](developer-notes/2026-12-05-world-model-as-player.md))
+- [x] Alpha-beta engine as teacher and benchmark (step 3): with teacher
+      games the model holds a one-move engine even and loses to deeper
+      search ([notes](developer-notes/2026-12-05-teacher-ladder.md))
 - [ ] Learn from games against people (step 2)
-- [ ] Alpha-beta engine as teacher and benchmark (step 3)
+- [ ] Deeper lookahead for the model; draws by repetition
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
 
