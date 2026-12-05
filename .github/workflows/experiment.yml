@@ -46,4 +46,6 @@ jobs:
           path: |
             results/
             figures/
+            docs/recordings/
+            docs/figures/
           if-no-files-found: ignore
