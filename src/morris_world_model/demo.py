@@ -25,15 +25,19 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
     rng = np.random.default_rng(config.seed)
 
     solved = 0
+    model_errors = 0
     for index in range(config.num_puzzles):
         puzzle = random_puzzle(rng, config.horizon, config.max_opening_plies)
         plan = planner.plan(puzzle.start, puzzle.goal, config.horizon)
         success = solves(puzzle, plan.actions)
         solved += success
+        if not success and _is_model_error(puzzle, plan, planner):
+            model_errors += 1
         if index < config.show:
             logger.info(_report(puzzle, plan, success, planner))
 
     rate = solved / config.num_puzzles
+    failures = config.num_puzzles - solved
     logger.info(
         "solved %d / %d puzzles (%.0f%%) with horizon %d",
         solved,
@@ -41,7 +45,28 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
         100 * rate,
         config.horizon,
     )
+    logger.info(
+        "failures: %d model errors, %d search errors",
+        model_errors,
+        failures - model_errors,
+    )
     return rate
+
+
+def _is_model_error(
+    puzzle: Puzzle, plan: Plan, planner: BeamSearchPlanner
+) -> bool:
+    """Whether a failed plan is the model's fault rather than the search's.
+
+    If the model imagines the wrong plan at least as close to the goal
+    as the known solution, a better search would not have helped: the
+    model itself prefers the wrong answer. Otherwise the beam search
+    dropped the better sequence on the way (a search error).
+    """
+    known = planner.imagined_distance(
+        puzzle.start, puzzle.solution, puzzle.goal
+    )
+    return plan.distance <= known
 
 
 def _report(
