@@ -52,6 +52,7 @@ Open questions
 | 2026-12-05 | [The world model as a player: why this way, first results, next steps](2026-12-05-world-model-as-player.md) |
 | 2026-12-05 | [An engine as teacher and benchmark: design](2026-12-05-engine-and-teacher.md) |
 | 2026-12-05 | [The ladder: where the model stands, and what teacher games bring](2026-12-05-teacher-ladder.md) |
+| 2026-12-05 | [Looking three turns ahead: helps against the weak engine, not the strong one](2026-12-05-lookahead.md) |
 
 ## Learning stories
 
