@@ -46,8 +46,8 @@ model errors). Move time 0.01 s on average, 0.11 s at most.
 
 ## Next steps
 
-* Let the model's search know the repetition rule, as a referee fact
-  like "game over": a repeated position is a draw, worth ½. Then the
-  model avoids repetitions when it is ahead (critic above ½) and seeks
-  them when behind. Needs the game history in the player.
+* ~~Let the model's search know the repetition rule~~: done, together
+  with the official 50-move rule, see
+  [official draw rules](2026-12-05-official-draw-rules.md). Against
+  random moves the draws went from 12 to 1.
 * Prefer nearer wins inside the lookahead, as the engine does.

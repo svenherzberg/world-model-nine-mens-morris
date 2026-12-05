@@ -289,8 +289,9 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Lookahead of three turns measured: not worth it against depth 2
       ([notes](developer-notes/2026-12-05-lookahead.md))
 - [x] Trained networks ship with the package; draws by repetition
-- [ ] The model's search knows the repetition rule
-      ([notes](developer-notes/2026-12-05-shipped-model.md))
+- [x] Official draw rules (repetition, 50 moves without a mill), known
+      to the model's search
+      ([notes](developer-notes/2026-12-05-official-draw-rules.md))
 - [ ] Learn from games against people (step 2)
 - [ ] LLM baseline: run it (built, waiting for the final model)
 - [ ] Notebook that runs in Google Colab
