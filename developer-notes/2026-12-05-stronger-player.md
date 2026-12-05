@@ -165,3 +165,55 @@ How many distinct games such a match really contains is an open
 question: no random opening moves, so variety comes only from the
 engine breaking ties at random. Quiescence 1 and 2 produced exactly
 the same results against depth 3, which hints at few distinct games.
+
+## 8. Sparring: learning from its own games made it worse
+
+`experiments/sparring_rounds.sh`, run `47530291724` (main's world
+model, critic with draws as 1/2; stopped during the last measurement).
+Each round: 2,000 games of the model against depth 1, depth 2 and
+itself, then the critic retrained on everything so far:
+
+| Round | Games for the critic | Depth 2 (200) | Depth 3 (50) |
+|------:|---------------------:|--------------:|-------------:|
+| 0     | 6,000                | 24%           | 45%          |
+| 1     | 8,000                | 20%           | 37%          |
+| 2     | 10,000               | 16%           | 33%          |
+
+Steadily worse. The outcomes of the model's own games say that it
+mostly loses from the positions it reaches, but not which move lost:
+the credit-assignment problem that reinforcement learning solves with
+very many games and gradual policy changes. A few rounds of outcome
+labels from a weak, fixed player add noise rather than knowledge.
+For the talk this is an honest data point on LeCun's advice: "use
+experience to correct the critic" needs much more than this.
+
+## Summary
+
+| Player                                    | D1  | D2  | D3  | Average |
+|-------------------------------------------|----:|----:|----:|--------:|
+| main (as shipped)                         | 57% | 17% | 45% | 40%     |
+| **branch** (new networks, quiescence 2)   | 84% | 29% | 24% | **46%** |
+
+What made it stronger: a world model that also saw teacher games, a
+critic that counts draws, alpha-beta search and quiescence on top.
+What did not: critic variants, deeper or odd lookahead, sparring.
+The limits held throughout: no rules in the model, no engine
+evaluation copied, moves chosen by planning, 0.03-0.07 s per move on
+average (single moves up to about 2 s where a side may fly).
+
+## Next steps, on a local machine
+
+Everything here runs locally and much faster than in CI (README,
+"Run the experiments on your own machine"). Worth trying, in order:
+
+1. **Fix the depth-3 weakness.** Ideas: quiescence only for the
+   model's own mills or only for the opponent's; teacher games of a
+   depth-3 engine for world model and critic; lookahead 4 with
+   quiescence now that alpha-beta makes it affordable.
+2. **More varied measurements.** Random opening moves in matches
+   (as in sparring), so that 200 games are 200 different games; then
+   repeat the key comparisons.
+3. **Sparring only on the new networks, with care**, e.g. weighting
+   recent games, or only against itself, if at all.
+
+Keep depth 3 (or 4) as the opponent no decision is made against.
