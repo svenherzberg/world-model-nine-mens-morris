@@ -223,6 +223,7 @@ src/morris_world_model/
 ├── critic.py      # learns from game outcomes who is winning
 ├── model_player.py  # the world model as a player: imagine, judge, choose
 ├── match.py       # games between two computer players
+├── engine.py      # alpha-beta engine: teacher and benchmark, never the player
 ├── session.py     # one game: human against an opponent
 ├── server.py      # local web server for the browser game
 ├── web/index.html # the board: SVG stones, clicks, animation
