@@ -17,6 +17,8 @@ class AnthropicClient:
         self._client = anthropic.Anthropic()
         self.model = model
         self.max_tokens = max_tokens
+        # Tokens of the last request, for the cost of the comparison.
+        self.last_usage: dict[str, int] = {}
 
     def complete(self, prompt: str) -> str:
         message = self._client.messages.create(
@@ -24,6 +26,10 @@ class AnthropicClient:
             max_tokens=self.max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
+        self.last_usage = {
+            "input_tokens": message.usage.input_tokens,
+            "output_tokens": message.usage.output_tokens,
+        }
         return "".join(
             block.text for block in message.content if block.type == "text"
         )

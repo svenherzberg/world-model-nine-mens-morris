@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 import numpy as np
@@ -31,11 +32,14 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
 
     solved = 0
     model_errors = 0
+    seconds = []
     for index in range(config.num_puzzles):
         puzzle = random_puzzle(rng, config.horizon, config.max_opening_plies)
+        start = time.perf_counter()
         plan = planner.plan(
             puzzle.start, puzzle.goal, config.horizon, config.trace
         )
+        seconds.append(time.perf_counter() - start)
         success = solves(puzzle, plan.actions)
         solved += success
         if not success and _is_model_error(puzzle, plan, planner):
@@ -56,6 +60,11 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
         "failures: %d model errors, %d search errors",
         model_errors,
         failures - model_errors,
+    )
+    logger.info(
+        "planning took %.1f ms per puzzle on average, %.1f ms at most",
+        1000 * float(np.mean(seconds)),
+        1000 * max(seconds),
     )
     return rate
 

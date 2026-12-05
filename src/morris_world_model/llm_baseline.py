@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -208,12 +209,20 @@ def run_llm_baseline(config: LlmConfig, client: LlmClient) -> None:
         for horizon in config.horizons:
             rng = np.random.default_rng(config.seed)
             checks = []
+            costs = []
             for index in range(config.num_puzzles):
                 puzzle = random_puzzle(rng, horizon, config.max_opening_plies)
+                start = time.perf_counter()
                 response = client.complete(build_prompt(puzzle))
+                cost = {
+                    "seconds": time.perf_counter() - start,
+                    **getattr(client, "last_usage", {}),
+                }
+                costs.append(cost)
                 check = check_answer(puzzle, response)
                 checks.append(check)
                 record = {"horizon": horizon, "puzzle": index, **asdict(check)}
+                record.update(cost)
                 record["response"] = response
                 answers.write(json.dumps(record) + "\n")
                 if index < config.show:
@@ -221,6 +230,7 @@ def run_llm_baseline(config: LlmConfig, client: LlmClient) -> None:
                         _report(horizon, index, puzzle, response, check)
                     )
             _log_summary(config.model, horizon, checks)
+            _log_costs(costs)
     logger.info("saved all answers to %s", config.answers)
 
 
@@ -270,6 +280,24 @@ def _log_summary(model: str, horizon: int, checks: list[Check]) -> None:
         parsed,
         legal,
     )
+
+
+def _log_costs(costs: list[dict]) -> None:
+    """Time per answer and, where the client reports them, tokens."""
+    seconds = [cost["seconds"] for cost in costs]
+    message = (
+        f"{np.mean(seconds):.1f} s per answer on average, "
+        f"{max(seconds):.1f} s at most"
+    )
+    if all("output_tokens" in cost for cost in costs):
+        inputs = [cost["input_tokens"] for cost in costs]
+        outputs = [cost["output_tokens"] for cost in costs]
+        message += (
+            f"; tokens per answer: {np.mean(inputs):.0f} in, "
+            f"{np.mean(outputs):.0f} out on average, "
+            f"{max(outputs)} out at most"
+        )
+    logger.info(message)
 
 
 def _report(
