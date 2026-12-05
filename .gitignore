@@ -15,11 +15,12 @@ venv/
 .mypy_cache/
 .ipynb_checkpoints/
 
-# Generated data, models and figures (curated figures live in docs/)
-data/
-checkpoints/
-figures/
-results/
+# Generated data, models, figures and results in the repository root
+# (curated figures and recordings live in docs/)
+/data/
+/checkpoints/
+/figures/
+/results/
 
 # OS / editors
 .DS_Store
