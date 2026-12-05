@@ -522,7 +522,9 @@ function describe() {
     setMessage(game.winner === game.human ? "You win." : "The model wins.",
                "Start a new game to play again.");
   } else if (game.draw) {
-    setMessage("Draw.", `No winner after ${game.maxPlies} actions.`);
+    setMessage("Draw.", game.drawReason === "repetition"
+      ? "The same position came up for the third time."
+      : `No winner after ${game.maxPlies} actions.`);
   } else if (busy) {
     setMessage("The model is thinking…", "");
   } else if (game.mustRemove) {

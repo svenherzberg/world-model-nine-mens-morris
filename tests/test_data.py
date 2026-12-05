@@ -123,3 +123,19 @@ def test_outcome_examples_add_the_final_positions() -> None:
     decided_games = len(np.unique(data.game_ids[decided]))
     assert len(examples.white_wins) == decided.sum() + decided_games
     assert set(np.unique(examples.white_wins)) <= {0.0, 1.0}
+
+
+def test_play_steps_stops_at_the_third_repetition() -> None:
+    from morris_world_model.data import play_steps
+    from morris_world_model.engine import AlphaBetaOpponent
+
+    steps = play_steps(
+        AlphaBetaOpponent(depth=1, seed=0),
+        AlphaBetaOpponent(depth=1, seed=1),
+        max_plies=2000,
+    )
+    seen: dict = {}
+    for _, _, state in steps:
+        seen[state] = seen.get(state, 0) + 1
+    assert max(seen.values()) <= 3
+    assert len(steps) < 2000

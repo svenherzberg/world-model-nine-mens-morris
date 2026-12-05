@@ -35,6 +35,9 @@ NUM_POINTS = 24
 PIECES_PER_PLAYER = 9
 MIN_PIECES = 3  # a player with fewer pieces has lost
 FLYING_PIECES = 3  # a player with exactly this many pieces may fly
+# The same position for the third time is a draw. Official rules vary;
+# without this, engines can shuffle stones until the action limit.
+DRAW_REPETITIONS = 3
 
 EMPTY = 0
 

@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from morris_world_model.game import Action, ActionKind, Player
+from conftest import make_state
+from morris_world_model.game import Action, ActionKind, GameState, Player
 from morris_world_model.opponents import RandomOpponent
 from morris_world_model.session import (
     MAX_PLIES,
@@ -79,3 +80,32 @@ def test_history_lists_both_players() -> None:
         "white",
     ]
     assert all(entry["kind"] == "place" for entry in history)
+
+
+class _Shuffler:
+    """Moves White's stone 0 -> 9 -> 0 ...: forces a repetition."""
+
+    name = "shuffler"
+
+    def __init__(self) -> None:
+        self.forth = True
+
+    def choose(self, state: GameState) -> Action:
+        origin, target = (0, 9) if self.forth else (9, 0)
+        self.forth = not self.forth
+        return Action(ActionKind.MOVE, target, origin)
+
+
+def test_third_repetition_is_a_draw() -> None:
+    session = GameSession(_Shuffler(), Player.BLACK)
+    session.state = make_state(
+        white=[0, 1, 4, 13], black=[21, 22, 15, 17], to_move=Player.WHITE
+    )
+    session.seen[session.state] += 1
+    session._let_opponent_play()
+    # Black shuffles 22 <-> 23: the start position returns twice more.
+    for origin, target in [(22, 23), (23, 22), (22, 23), (23, 22)]:
+        assert not session.is_over()
+        session.play(Action(ActionKind.MOVE, target, origin))
+    snapshot = session.snapshot()
+    assert snapshot["draw"] and snapshot["drawReason"] == "repetition"

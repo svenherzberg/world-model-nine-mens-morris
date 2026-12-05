@@ -7,9 +7,11 @@ objects: ``{"kind": "move", "origin": 4, "target": 7}``.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .game import (
+    DRAW_REPETITIONS,
     MILLS,
     Action,
     ActionKind,
@@ -35,15 +37,28 @@ class GameSession:
     last_actions: list[Action] = field(default_factory=list)
     # Every action of the game with the player who made it.
     history: list[tuple[Player, Action]] = field(default_factory=list)
+    # How often each position has come up, for draws by repetition.
+    seen: Counter[GameState] = field(default_factory=Counter)
 
     @classmethod
     def start(cls, opponent: Opponent, human: Player) -> GameSession:
         session = cls(opponent=opponent, human=human)
+        session.seen[session.state] += 1
         session._let_opponent_play()
         return session
 
     def is_over(self) -> bool:
-        return winner(self.state) is not None or self.plies >= MAX_PLIES
+        return winner(self.state) is not None or self.draw_reason() is not None
+
+    def draw_reason(self) -> str | None:
+        """``repetition`` or ``limit`` if the game ended in a draw."""
+        if winner(self.state) is not None:
+            return None
+        if self.seen[self.state] >= DRAW_REPETITIONS:
+            return "repetition"
+        if self.plies >= MAX_PLIES:
+            return "limit"
+        return None
 
     def play(self, action: Action) -> None:
         """Apply the human's action, then let the opponent answer."""
@@ -86,7 +101,8 @@ class GameSession:
             "plies": self.plies,
             "maxPlies": MAX_PLIES,
             "winner": None if result is None else _name(result),
-            "draw": result is None and self.plies >= MAX_PLIES,
+            "draw": self.draw_reason() is not None,
+            "drawReason": self.draw_reason(),
         }
 
     def _let_opponent_play(self) -> None:
@@ -103,6 +119,7 @@ class GameSession:
     def _apply(self, action: Action) -> None:
         self.history.append((self.state.to_move, action))
         self.state = apply_action(self.state, action)
+        self.seen[self.state] += 1
         self.plies += 1
 
 

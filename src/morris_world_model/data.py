@@ -9,6 +9,7 @@ outcome of each game is stored with it for the critic.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
@@ -18,6 +19,7 @@ import numpy as np
 
 from .encoding import action_to_id, encode_state
 from .game import (
+    DRAW_REPETITIONS,
     Action,
     GameState,
     Player,
@@ -117,8 +119,13 @@ def play_random_game(rng: np.random.Generator, max_plies: int) -> list[Step]:
 
 
 def play_steps(white: Opponent, black: Opponent, max_plies: int) -> list[Step]:
-    """Play one game between two computer players, recording every step."""
+    """Play one game between two computer players, recording every step.
+
+    The game ends with a win, after ``max_plies`` actions, or as a draw
+    when a position comes up for the third time.
+    """
     state = initial_state()
+    seen = Counter([state])
     steps: list[Step] = []
     for _ in range(max_plies):
         if winner(state) is not None:
@@ -128,6 +135,9 @@ def play_steps(white: Opponent, black: Opponent, max_plies: int) -> list[Step]:
         next_state = apply_action(state, action)
         steps.append((state, action, next_state))
         state = next_state
+        seen[state] += 1
+        if seen[state] >= DRAW_REPETITIONS:
+            break
     return steps
 
 
