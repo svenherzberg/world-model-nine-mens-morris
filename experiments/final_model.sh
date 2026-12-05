@@ -9,6 +9,7 @@
 # are printed base64-encoded between BEGIN/END markers so they can be
 # copied out of the job log; they are also uploaded as artifacts.
 set -euo pipefail
+source experiments/lib.sh
 
 python -m morris_world_model generate
 python -m morris_world_model train
@@ -18,10 +19,4 @@ python -m morris_world_model train-critic \
 
 mkdir -p results
 cp checkpoints/world_model.pt checkpoints/critic.pt results/
-for file in results/world_model.pt results/critic.pt; do
-  sha256sum "${file}"
-  echo "BEGIN-BASE64 ${file}"
-  base64 -w 0 "${file}"
-  echo
-  echo "END-BASE64 ${file}"
-done
+print_files results/world_model.pt results/critic.pt

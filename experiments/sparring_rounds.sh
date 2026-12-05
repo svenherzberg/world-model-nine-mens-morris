@@ -10,7 +10,7 @@
 # The final networks are printed base64-encoded, as in final_model.sh.
 # Results: developer-notes/ (stronger player note)
 set -euo pipefail
-source experiments/games.sh
+source experiments/lib.sh
 ensure_games
 
 ROUNDS=3
@@ -55,10 +55,4 @@ for round in $(seq 1 "${ROUNDS}"); do
 done
 
 cp checkpoints/world_model.pt checkpoints/critic.pt results/
-for file in results/world_model.pt results/critic.pt; do
-  sha256sum "${file}"
-  echo "BEGIN-BASE64 ${file}"
-  base64 -w 0 "${file}"
-  echo
-  echo "END-BASE64 ${file}"
-done
+print_files results/world_model.pt results/critic.pt

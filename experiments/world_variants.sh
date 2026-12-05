@@ -10,7 +10,7 @@
 # Baseline: the shipped world model, see critic_variants.sh.
 # Results: developer-notes/ (stronger player note)
 set -euo pipefail
-source experiments/games.sh
+source experiments/lib.sh
 ensure_games
 CRITIC_FLAGS=${CRITIC_FLAGS:---draws --imagined-steps 4}
 DATA="data/transitions.npz data/teacher.npz"

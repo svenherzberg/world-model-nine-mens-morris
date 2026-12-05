@@ -21,6 +21,19 @@ pip install -e ".[dev,viz]"   # viz: matplotlib, only for figures
 python -m morris_world_model play
 ```
 
+### Run the experiments on your own machine
+
+Everything in `experiments/` also runs locally, on Linux or macOS,
+inside the virtual environment above, and usually much faster than
+in CI: the games use every CPU core.
+
+```bash
+pip install -e ".[viz]"
+bash experiments/candidate.sh   # any script in experiments/
+```
+
+Generated games stay in `data/` and are reused by later runs.
+
 ### Train your own
 
 Your own checkpoints in `checkpoints/` take precedence over the

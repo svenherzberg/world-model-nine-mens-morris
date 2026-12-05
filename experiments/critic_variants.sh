@@ -10,7 +10,7 @@
 #   wide      both, 256 hidden units
 # Results: developer-notes/ (stronger player note)
 set -euo pipefail
-source experiments/games.sh
+source experiments/lib.sh
 ensure_games
 
 mkdir -p checkpoints
