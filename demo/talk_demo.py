@@ -49,11 +49,16 @@ def main() -> None:
     for command in commands:
         if args.pause:
             input("[Enter] next step ")
-        if recorder.run(command) != 0:
+        if recorder.run(command, display=_display(command)) != 0:
             raise SystemExit(f"failed: {' '.join(command)}")
 
     if args.record is not None:
         recorder.save(args.record, args.record.with_suffix(".txt"))
+
+
+def _display(command: list[str]) -> str:
+    """The command as the audience would type it."""
+    return " ".join(["python", *command[1:]])
 
 
 if __name__ == "__main__":

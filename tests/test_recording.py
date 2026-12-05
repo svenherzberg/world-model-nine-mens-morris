@@ -24,3 +24,10 @@ def test_recording_writes_a_playable_cast(tmp_path: Path) -> None:
     assert "hello\r\n" in output and "bye\r\n" in output
     transcript = (tmp_path / "demo.txt").read_text()
     assert transcript.startswith("$ ") and "hello\nbye\n" in transcript
+
+
+def test_prompt_line_can_hide_the_interpreter_path(tmp_path: Path) -> None:
+    recorder = CastRecorder()
+    recorder.run([sys.executable, "-c", "pass"], display="python -c pass")
+    recorder.save(tmp_path / "demo.cast", tmp_path / "demo.txt")
+    assert (tmp_path / "demo.txt").read_text().startswith("$ python -c pass")

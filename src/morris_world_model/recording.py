@@ -34,9 +34,13 @@ class CastRecorder:
         self._events.append((elapsed, text.replace("\n", "\r\n")))
         self._transcript.append(text)
 
-    def run(self, command: Sequence[str]) -> int:
-        """Run ``command``, record its prompt line and output."""
-        self.output(f"$ {' '.join(command)}\n")
+    def run(self, command: Sequence[str], display: str | None = None) -> int:
+        """Run ``command``, record its prompt line and output.
+
+        ``display`` is what the prompt line shows instead of the real
+        command, e.g. ``python`` instead of the interpreter's full path.
+        """
+        self.output(f"$ {display or ' '.join(command)}\n")
         env = {**os.environ, "PYTHONUNBUFFERED": "1"}
         with subprocess.Popen(
             command,
