@@ -7,4 +7,9 @@
 # Results: developer-notes/ (LLM baseline note)
 set -euo pipefail
 
+# The world model first, on exactly these puzzles: the other column.
+for horizon in 1 2 3; do
+  python -m morris_world_model plan --puzzles 100 --horizon "${horizon}" \
+    --show 0
+done
 python -m morris_world_model llm --horizons 1 2 3 --puzzles 100 --show 2
