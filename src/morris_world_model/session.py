@@ -11,7 +11,6 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from .game import (
-    DRAW_REPETITIONS,
     MILLS,
     Action,
     ActionKind,
@@ -23,6 +22,7 @@ from .game import (
     winner,
 )
 from .opponents import Opponent
+from .referee import DRAW_REPETITIONS
 
 MAX_PLIES = 300  # after this many actions the game counts as a draw
 

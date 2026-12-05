@@ -19,7 +19,6 @@ import numpy as np
 
 from .encoding import action_to_id, encode_state
 from .game import (
-    DRAW_REPETITIONS,
     Action,
     GameState,
     Player,
@@ -29,6 +28,7 @@ from .game import (
     winner,
 )
 from .opponents import Opponent
+from .referee import DRAW_REPETITIONS
 
 logger = logging.getLogger(__name__)
 

@@ -23,6 +23,9 @@ Board layout and point numbering::
 
 A turn that closes a mill consists of two actions: the placement or
 move itself, followed by a REMOVE action of the same player.
+
+Draws depend on the course of a game, not just the position; they are
+the referee's business, see :mod:`referee`.
 """
 
 from __future__ import annotations
@@ -35,9 +38,6 @@ NUM_POINTS = 24
 PIECES_PER_PLAYER = 9
 MIN_PIECES = 3  # a player with fewer pieces has lost
 FLYING_PIECES = 3  # a player with exactly this many pieces may fly
-# The same position for the third time is a draw. Official rules vary;
-# without this, engines can shuffle stones until the action limit.
-DRAW_REPETITIONS = 3
 
 EMPTY = 0
 
