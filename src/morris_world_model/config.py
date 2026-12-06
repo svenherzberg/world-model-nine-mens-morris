@@ -11,6 +11,7 @@ DEFAULT_DATA_PATH = Path("data/transitions.npz")
 DEFAULT_TEACHER_PATH = Path("data/teacher.npz")
 DEFAULT_CHECKPOINT_PATH = Path("checkpoints/world_model.pt")
 DEFAULT_CRITIC_PATH = Path("checkpoints/critic.pt")
+DEFAULT_MACRO_PATH = Path("checkpoints/macro.pt")
 # Trained networks shipped with the package, used when no own
 # checkpoint exists, so the model can play without training first.
 PRETRAINED_DIR = Path(__file__).parent / "pretrained"
@@ -80,6 +81,26 @@ class TrainConfig:
 
 
 @dataclass(frozen=True)
+class MacroConfig:
+    """The coarse level: one jump stands for ``steps`` moves."""
+
+    steps: int = 4  # moves per jump
+    macro_dim: int = 16  # size of a learned macro action
+    action_dim: int = 32
+    hidden_dim: int = 256
+    # Jumps imagined ahead per training example, each from the previous
+    # prediction, as in planning: 3 jumps cover 12 moves.
+    jumps: int = 3
+    epochs: int = 20
+    batch_size: int = 512
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4
+    val_fraction: float = 0.1  # the same games as the world model's
+    seed: int = 0
+    device: str = "auto"
+
+
+@dataclass(frozen=True)
 class CriticConfig:
     hidden_dim: int = 64
     # Games without a winner: one half for each side, or left out.
@@ -102,6 +123,10 @@ class PlanConfig:
     # Keep one of several candidates imagined this close together
     # (0: off). See planning.keep_distinct.
     merge_radius: float = 0.0
+    # Macro model for hierarchical planning (None: flat search), and
+    # what it does: "subgoals", "reanchor" or "both".
+    macro: Path | None = None
+    hierarchy: str = "subgoals"
     num_puzzles: int = 20
     max_opening_plies: int = 60  # how deep into a game puzzles start
     show: int = 1  # puzzles printed in full

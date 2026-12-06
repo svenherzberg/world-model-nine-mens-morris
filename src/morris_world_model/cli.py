@@ -29,12 +29,14 @@ from .config import (
     DEFAULT_CRITIC_PATH,
     DEFAULT_DATA_PATH,
     DEFAULT_FIGURE_PATH,
+    DEFAULT_MACRO_PATH,
     DEFAULT_TEACHER_PATH,
     PRETRAINED_DIR,
     CriticConfig,
     DataConfig,
     LatentConfig,
     LlmConfig,
+    MacroConfig,
     MatchConfig,
     ModelConfig,
     PlanConfig,
@@ -60,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_sparring_command(commands)
     _add_train_command(commands)
     _add_train_critic_command(commands)
+    _add_train_macro_command(commands)
     _add_plan_command(commands)
     _add_latent_command(commands)
     _add_llm_command(commands)
@@ -78,6 +81,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "sparring": _sparring,
         "train": _train,
         "train-critic": _train_critic,
+        "train-macro": _train_macro,
         "plan": _plan,
         "latent": _latent,
         "llm": _llm,
@@ -219,6 +223,29 @@ def _add_train_critic_command(commands: argparse._SubParsersAction) -> None:
     critic.add_argument("--seed", type=int, default=CriticConfig.seed)
 
 
+def _add_train_macro_command(commands: argparse._SubParsersAction) -> None:
+    macro = commands.add_parser(
+        "train-macro",
+        help="train the coarse level for hierarchical planning: jumps "
+        "of four moves on the frozen world model (H-JEPA experiment)",
+    )
+    macro.add_argument(
+        "--checkpoint", type=Path, default=DEFAULT_CHECKPOINT_PATH
+    )
+    macro.add_argument("--macro", type=Path, default=DEFAULT_MACRO_PATH)
+    _add_data_argument(macro)
+    macro.add_argument("--epochs", type=int, default=MacroConfig.epochs)
+    macro.add_argument(
+        "--jumps",
+        type=int,
+        default=MacroConfig.jumps,
+        help="jumps imagined ahead per training example",
+    )
+    macro.add_argument("--macro-dim", type=int, default=MacroConfig.macro_dim)
+    macro.add_argument("--device", default=MacroConfig.device)
+    macro.add_argument("--seed", type=int, default=MacroConfig.seed)
+
+
 def _add_plan_command(commands: argparse._SubParsersAction) -> None:
     plan = commands.add_parser(
         "plan", help="solve random puzzles with the trained model"
@@ -239,6 +266,19 @@ def _add_plan_command(commands: argparse._SubParsersAction) -> None:
         default=PlanConfig.merge_radius,
         help="keep one of several candidates imagined this close "
         "together (0: off)",
+    )
+    plan.add_argument(
+        "--macro",
+        type=Path,
+        default=None,
+        help="macro model (train-macro) for hierarchical planning",
+    )
+    plan.add_argument(
+        "--hierarchy",
+        choices=["subgoals", "reanchor", "both"],
+        default=PlanConfig.hierarchy,
+        help="with --macro: rank by subgoals, re-imagine segment ends "
+        "with jumps, or both",
     )
     plan.add_argument("--puzzles", type=int, default=PlanConfig.num_puzzles)
     plan.add_argument(
@@ -521,6 +561,33 @@ def _train_critic(args: argparse.Namespace) -> None:
     logger.info("saved critic to %s", args.critic)
 
 
+def _train_macro(args: argparse.Namespace) -> None:
+    args.checkpoint = _own_or_pretrained(
+        args.checkpoint, DEFAULT_CHECKPOINT_PATH
+    )
+    _require_file(args.checkpoint, "trained model", "train")
+    for path in args.data:
+        _require_file(path, "game data", "generate")
+
+    from .data import load_many
+    from .device import resolve_device
+    from .hierarchy import save_macro, train_macro
+    from .model import load_checkpoint
+
+    device = resolve_device(args.device)
+    config = MacroConfig(
+        jumps=args.jumps,
+        macro_dim=args.macro_dim,
+        epochs=args.epochs,
+        seed=args.seed,
+        device=args.device,
+    )
+    world_model = load_checkpoint(args.checkpoint, device)
+    macro = train_macro(world_model, load_many(args.data), config, device)
+    save_macro(macro, args.macro)
+    logger.info("saved macro model to %s", args.macro)
+
+
 def _plan(args: argparse.Namespace) -> None:
     args.checkpoint = _own_or_pretrained(
         args.checkpoint, DEFAULT_CHECKPOINT_PATH
@@ -533,6 +600,8 @@ def _plan(args: argparse.Namespace) -> None:
         horizon=args.horizon,
         beam_width=args.beam_width,
         merge_radius=args.merge_radius,
+        macro=args.macro,
+        hierarchy=args.hierarchy,
         num_puzzles=args.puzzles,
         show=args.show,
         show_failures=args.show_failures,

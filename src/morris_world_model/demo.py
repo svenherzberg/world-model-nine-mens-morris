@@ -7,10 +7,11 @@ import time
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from .config import PlanConfig
 from .device import resolve_device
-from .model import load_checkpoint
+from .model import JEPAWorldModel, load_checkpoint
 from .planning import BeamSearchPlanner, Candidate, Plan
 from .puzzles import Puzzle, execute, random_puzzle, solves
 from .render import (
@@ -27,9 +28,7 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
     """Solve ``config.num_puzzles`` puzzles and return the success rate."""
     device = resolve_device(config.device)
     model = load_checkpoint(checkpoint_path, device)
-    planner = BeamSearchPlanner(
-        model, config.beam_width, device, config.merge_radius
-    )
+    planner = _planner(model, config, device)
     rng = np.random.default_rng(config.seed)
 
     solved = 0
@@ -74,6 +73,31 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
     return rate
 
 
+def _planner(
+    model: JEPAWorldModel, config: PlanConfig, device: torch.device
+) -> BeamSearchPlanner:
+    """The flat beam search, or the hierarchical one with a macro model."""
+    if config.macro is None:
+        return BeamSearchPlanner(
+            model, config.beam_width, device, config.merge_radius
+        )
+    from .hierarchical_planning import HierarchicalPlanner
+    from .hierarchy import load_macro
+
+    logger.info(
+        "hierarchical planning (%s), %s", config.hierarchy, config.macro
+    )
+    return HierarchicalPlanner(
+        model,
+        load_macro(config.macro, device),
+        config.beam_width,
+        device,
+        config.merge_radius,
+        subgoals=config.hierarchy in ("subgoals", "both"),
+        reanchor=config.hierarchy in ("reanchor", "both"),
+    )
+
+
 def _log_search_statistics(plans: list[Plan], config: PlanConfig) -> None:
     """How much of the beam held positions it already had.
 
@@ -83,10 +107,11 @@ def _log_search_statistics(plans: list[Plan], config: PlanConfig) -> None:
     slots = sum(plan.beam_slots for plan in plans)
     duplicates = sum(plan.duplicate_slots for plan in plans)
     logger.info(
-        "beam width %d, merge radius %g: %.1f%% of beam slots held a "
+        "beam width %d, merge radius %g, %s: %.1f%% of beam slots held a "
         "position already in the beam; %.0f candidates merged per puzzle",
         config.beam_width,
         config.merge_radius,
+        "flat" if config.macro is None else config.hierarchy,
         100 * duplicates / max(slots, 1),
         sum(plan.merged for plan in plans) / max(len(plans), 1),
     )

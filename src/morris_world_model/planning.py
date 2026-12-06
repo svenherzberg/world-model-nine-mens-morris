@@ -23,7 +23,7 @@ this position to that one?", not "how do I beat an opponent?".
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import torch
@@ -60,6 +60,10 @@ class _Node:
     state: GameState  # follows along only to list the legal moves
     latent: torch.Tensor  # imagined, never re-encoded from ``state``
     actions: tuple[Action, ...]
+    ids: tuple[int, ...] = ()  # the actions as the model's action ids
+    # Latent of the last segment start, for planners that re-imagine
+    # whole segments (see hierarchical_planning).
+    anchor: torch.Tensor | None = None
 
 
 class BeamSearchPlanner:
@@ -68,7 +72,12 @@ class BeamSearchPlanner:
     At every depth, all legal moves of all kept nodes are imagined in
     one batch, and the nodes closest to the goal are kept. The best
     node over all depths wins.
+
+    Subclasses may rank by other targets per depth (subgoals) and
+    re-imagine latents at segment ends (``anchor_every``).
     """
+
+    anchor_every = 0  # segment length for _reimagine; 0: no segments
 
     def __init__(
         self,
@@ -89,22 +98,28 @@ class BeamSearchPlanner:
         goal: GameState,
         horizon: int,
         trace_size: int = 0,
+        targets: Sequence[torch.Tensor] | None = None,
     ) -> Plan:
         """Search up to ``horizon`` actions deep.
 
         With ``trace_size > 0``, the ``trace_size`` best candidates of
         every depth are kept in ``Plan.trace``, to show how the search
         ranks the sequences it imagines.
+
+        ``targets`` (one latent per depth) ranks the candidates of each
+        depth by their distance to that target instead of the goal,
+        e.g. to subgoals. The plan is still the node closest to the
+        goal.
         """
         goal_latent = self.model.encode_target(self._features(goal))[0]
         root_latent = self.model.encoder(self._features(start))[0]
 
-        beam = [_Node(start, root_latent, ())]
+        beam = [_Node(start, root_latent, (), anchor=root_latent)]
         best_actions: tuple[Action, ...] = ()
         best_distance = _distance(root_latent, goal_latent)
         trace: list[tuple[Candidate, ...]] = []
         beam_slots = duplicate_slots = merged = 0
-        for _ in range(horizon):
+        for depth in range(1, horizon + 1):
             candidates = [
                 (node, action)
                 for node in beam
@@ -114,10 +129,18 @@ class BeamSearchPlanner:
             if not candidates:
                 break
 
-            predicted = self._imagine_step(beam, candidates)
-            distances = torch.linalg.vector_norm(
+            predicted, action_ids = self._imagine_step(beam, candidates)
+            if self.anchor_every and depth % self.anchor_every == 0:
+                predicted = self._reimagine(candidates, action_ids)
+            goal_distances = torch.linalg.vector_norm(
                 predicted - goal_latent, dim=1
             )
+            if targets is None:
+                distances = goal_distances
+            else:
+                distances = torch.linalg.vector_norm(
+                    predicted - targets[depth - 1], dim=1
+                )
             order = torch.argsort(distances)
             if self.merge_radius > 0:
                 keep, dropped = keep_distinct(
@@ -127,6 +150,7 @@ class BeamSearchPlanner:
             else:
                 keep = order[: self.beam_width].tolist()
 
+            at_anchor = self.anchor_every and depth % self.anchor_every == 0
             beam = []
             for index in keep:
                 node, action = candidates[index]
@@ -135,6 +159,8 @@ class BeamSearchPlanner:
                         state=apply_action(node.state, action),
                         latent=predicted[index],
                         actions=(*node.actions, action),
+                        ids=(*node.ids, int(action_ids[index])),
+                        anchor=predicted[index] if at_anchor else node.anchor,
                     )
                 )
             beam_slots += len(beam)
@@ -150,9 +176,11 @@ class BeamSearchPlanner:
                     )
                 )
 
-            closest = float(distances[keep[0]])
+            kept_goal = goal_distances[keep]
+            nearest = int(torch.argmin(kept_goal))
+            closest = float(kept_goal[nearest])
             if closest < best_distance:
-                best_actions, best_distance = beam[0].actions, closest
+                best_actions, best_distance = beam[nearest].actions, closest
         return Plan(
             best_actions,
             best_distance,
@@ -194,9 +222,17 @@ class BeamSearchPlanner:
         latent_b = self.model.encode_target(self._features(b))
         return _distance(latent_a[0], latent_b[0])
 
+    def _reimagine(
+        self,
+        candidates: list[tuple[_Node, Action]],
+        action_ids: torch.Tensor,
+    ) -> torch.Tensor:
+        """Latents of candidates at a segment end, imagined anew."""
+        raise NotImplementedError
+
     def _imagine_step(
         self, beam: list[_Node], candidates: list[tuple[_Node, Action]]
-    ) -> torch.Tensor:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         # The predictor was trained on encoder latents, but here it is
         # also fed its own predictions. This works because the EMA
         # target encoder (whose space the predictions live in) stays
@@ -214,7 +250,7 @@ class BeamSearchPlanner:
             device=self.device,
         )
         # In chunks, so that wide beams do not run out of memory.
-        return torch.cat(
+        predicted = torch.cat(
             [
                 self.model.predictor(
                     beam_latents[rows[start : start + _CHUNK]],
@@ -223,6 +259,7 @@ class BeamSearchPlanner:
                 for start in range(0, len(candidates), _CHUNK)
             ]
         )
+        return predicted, action_ids
 
     def _features(self, state: GameState) -> torch.Tensor:
         features = torch.from_numpy(encode_state(state))
