@@ -57,3 +57,36 @@ counts its distinct games.
 * This revises the learning story
   [The opponent nobody trained for](learning-stories/2026-12-05-the-opponent-nobody-trained-for.md),
   which now has an epilogue.
+
+## 3. A small LLM, and 12 moves: partly run
+
+`experiments/llm_small.sh`, run `47628530872`. The run stopped when the
+API credit was used up (HTTP 400, "credit balance is too low"), after
+Haiku's puzzles with 1 to 3 moves. Not run: Haiku with 4, 8 and 12
+moves, Sonnet with 12 moves.
+
+**Claude Haiku 5.5**, the same 100 puzzles per horizon as Sonnet, no
+tools, up to 16,000 output tokens:
+
+| Moves | Haiku | Sonnet (5 Dec) | Haiku: time, output tokens per puzzle |
+|------:|------:|---------------:|--------------------------------------:|
+| 1     | 100   | 100            | 2.2 s, 370                            |
+| 2     | 100   | 100            | 3.4 s, 670                            |
+| 3     | 97    | 100            | 5.7 s, 1,170                          |
+
+About 1,220 input tokens per puzzle. A small, fast model plans these
+short puzzles almost as well; its answer times are close to Sonnet's
+(2.2, 3.9 and 5.9 s), so the gap to the world model's milliseconds
+stays the same.
+
+**The world model with 12 moves**, 50 puzzles:
+
+| Beam width | Solved | Search errors | Model errors | Time per puzzle |
+|-----------:|-------:|--------------:|-------------:|----------------:|
+| 64         | 30%    | 30            | 5            | 47 ms           |
+| 1,024      | 52%    | 18            | 6            | 0.7 s           |
+
+At 12 moves the world model's planning breaks down, mostly in the
+search: the beam drops the right sequence long before the end. Whether
+the LLM breaks down at 12 moves too is the open question; with new API
+credit, `llm_small.sh` can run again without the world-model part.
