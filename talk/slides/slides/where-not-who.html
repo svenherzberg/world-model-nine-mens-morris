@@ -1,0 +1,25 @@
+<section id="where-not-who">
+<p class="eyebrow">A bug worth a slide</p>
+<h2>The model knew where, but not who</h2>
+<div class="cols">
+<div class="col">
+<p>Two-move puzzles stuck at exactly 90 of 100, for two differently trained models. Almost every failure looked like this:</p>
+<div class="card" style="gap:8px">
+<p><b>Goal:</b> Black on point 0, White on point 10</p>
+<p><b>Plan:</b> White on point 0, Black on point 10</p>
+</div>
+<p>The encoder told the two positions apart. In imagination, after one move, the model had forgotten whose stones they were.</p>
+</div>
+<div class="col">
+<p><b>The fix:</b> the player becomes part of the move.</p>
+<table>
+<tr><th style="width:50%">Moves to the goal</th><th style="width:25%">Before</th><th style="width:25%">After</th></tr>
+<tr><td>2</td><td>90</td><td>100</td></tr>
+<tr class="hl"><td>3</td><td>72</td><td>94</td></tr>
+</table>
+<p class="small">Puzzles solved of 100, single-step training. A trick we had credited with a big win was mostly compensating for this bug.</p>
+<p style="margin-top:auto; font-size:40px; color:#1A2332; font-weight:600">Separate seeing from imagining.</p>
+</div>
+</div>
+<aside>My favourite bug. Two-move puzzles were stuck at exactly 90 of 100, for two different models. A number that does not react to a better model points at the setup. The failures all looked alike: right points, right stones, colours swapped. The encoder could see the difference; the predictor could not imagine it, because a move said where a stone goes, not whose it is. After one imagined move that information was gone. Putting the player into the move took 2-move puzzles to 100 and 3-move puzzles from 72 to 94. And multi-step training, which had looked like a big win, had mostly been working around this bug.</aside>
+</section>

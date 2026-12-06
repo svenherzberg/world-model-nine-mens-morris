@@ -1,0 +1,26 @@
+<section id="jepa">
+<p class="eyebrow">JEPA as a world model</p>
+<h2>Encoder, predictor, and a target that moves slowly</h2>
+<div class="canvas">
+<div class="box" style="left:0px; top:40px; width:300px; height:150px"><p>Position now</p></div>
+<div class="box ink" style="left:420px; top:40px; width:300px; height:150px"><p>Encoder</p></div>
+<div class="box ink" style="left:900px; top:40px; width:300px; height:150px"><p>Predictor</p></div>
+<div class="box amber" style="left:1364px; top:40px; width:300px; height:150px"><p>Imagined next latent</p></div>
+<div class="box" style="left:900px; top:250px; width:300px; height:110px"><p>Move</p><p class="sub">“White places on 4”</p></div>
+<div class="box" style="left:0px; top:440px; width:300px; height:150px"><p>Position after the move</p></div>
+<div class="box ink" style="left:420px; top:440px; width:300px; height:150px"><p>Target encoder</p><p class="sub">no gradients</p></div>
+<div class="box" style="left:1364px; top:440px; width:300px; height:150px"><p>Real next latent</p></div>
+<x-connector x1="300" y1="115" x2="420" y2="115" head="end"></x-connector>
+<x-connector x1="720" y1="115" x2="900" y2="115" head="end"></x-connector>
+<x-connector x1="1200" y1="115" x2="1364" y2="115" head="end"></x-connector>
+<x-connector x1="1050" y1="250" x2="1050" y2="190" head="end"></x-connector>
+<x-connector x1="300" y1="515" x2="420" y2="515" head="end"></x-connector>
+<x-connector x1="720" y1="515" x2="1364" y2="515" head="end"></x-connector>
+<x-connector x1="570" y1="190" x2="570" y2="440" head="end" style="border-style:dashed"></x-connector>
+<x-connector x1="1514" y1="190" x2="1514" y2="440" head="both" style="color:#8A5A00"></x-connector>
+<p class="arrow-label" style="left:740px; top:60px; width:140px">latent</p>
+<p class="arrow-label" style="left:590px; top:280px; width:260px; text-align:left">slowly follows the encoder (EMA)</p>
+<p class="arrow-label" style="left:1300px; top:280px; width:200px; text-align:right; color:#8A5A00; font-weight:600">loss: squared distance</p>
+</div>
+<aside>The model in one picture. The encoder turns the current position into a latent vector. The predictor takes that latent and a move and imagines the latent after the move. The target is the latent of the real next position, made by a target encoder. The target encoder gets no gradients: it is a slowly moving average of the encoder. That is what keeps the latents from collapsing to one point without a decoder. The loss is the squared distance between imagined and real latent. That is all: about 700 lines of PyTorch at the core.</aside>
+</section>

@@ -1,0 +1,21 @@
+<section id="h-jepa">
+<p class="eyebrow">Where this goes</p>
+<h2>Planning on several levels: H-JEPA</h2>
+<div class="cols">
+<div class="col">
+<p>LeCun’s answer to long horizons: plan coarsely first, then fill in the moves. In 2026 two papers showed it working for navigation and robot arms.</p>
+<p><b>Our first try:</b> a second model that jumps four moves at once, and subgoals chosen with it. On 12-move puzzles it did not help yet.</p>
+</div>
+<div class="col">
+<table>
+<tr><th style="width:60%">12 moves, beam 1,024</th><th style="width:40%">Solved</th></tr>
+<tr><td>Flat search</td><td>68%</td></tr>
+<tr><td>With subgoals</td><td>58%</td></tr>
+<tr><td>Jumps at segment ends</td><td>64%</td></tr>
+</table>
+<p class="small">Free subgoals mislead: nothing makes sure that real moves can reach them. Next try: subgoals only from positions the moves can reach.</p>
+</div>
+</div>
+<p class="source">Hierarchical Planning with Latent World Models (arXiv 2604.03208); H-JEPA: End-to-End Learning of Hierarchical World Models for Visual Planning (arXiv 2610.06805)</p>
+<aside>Where does this go? LeCun’s architecture plans on several levels: coarse plans first, details later. In 2026 two papers showed that working for navigation and robot manipulation. We tried the simplest form on Nine Men’s Morris: a second model that imagines four moves in one jump, and subgoals chosen with it. Honest result: it did not help yet. The subgoals are free vectors in latent space; nothing guarantees that real moves can reach them, so they lead the search astray. In a maze, an approximate waypoint still helps; in a board game the exact position is the goal. That is where I would continue.</aside>
+</section>

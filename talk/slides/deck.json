@@ -1,0 +1,33 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-12-06T13:16:14Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "No Rules, No Cheating – PyCon DE 2027 talk",
+  "cover": "cover",
+  "order": [
+    "cover", "two-ways", "morris", "no-rules",
+    "lecun", "jepa", "planning", "family",
+    "encoding", "code", "training", "where-not-who", "playing",
+    "demo", "strength", "latent",
+    "claim", "head-to-head", "llm-time", "when-which",
+    "h-jepa", "takeaways", "thanks",
+    "intern", "how-built", "opponent", "api-minutes", "dead-ends",
+    "copies", "budget-detail", "browser-tech", "next"
+  ],
+  "sections": {
+    "s1": {"description": "Two ways to plan: an LLM writes about the future, a world model simulates it; the game and the rules of the experiment.", "start": "cover"},
+    "s2": {"description": "JEPA: predicting in latent space, and planning as search over imagined futures.", "start": "lecun"},
+    "s3": {"description": "Building it in PyTorch: encoding, model, training, one instructive bug, and the critic for full games.", "start": "encoding"},
+    "s4": {"description": "The model in action: the browser demo, its playing strength and what its latent space looks like.", "start": "demo"},
+    "s5": {"description": "World model against LLM on the same puzzles: accuracy, time and cost, and when to use which.", "start": "claim"},
+    "s6": {"description": "Where this goes: hierarchical planning, take-aways and questions.", "start": "h-jepa"},
+    "s7": {"description": "Backup and internal long version: how it was built, learning stories, dead ends and details.", "start": "intern"}
+  },
+  "faces": {
+    "space-grotesk": {"family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap"},
+    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"},
+    "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"}
+  },
+  "designSystems": []
+}

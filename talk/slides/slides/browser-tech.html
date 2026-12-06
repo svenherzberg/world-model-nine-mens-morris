@@ -1,0 +1,11 @@
+<section id="browser-tech">
+<p class="eyebrow">Details: the browser demo</p>
+<h2>The search needs no PyTorch</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; flex:1">
+<div class="card"><h3>Three questions</h3><p>The player asks its networks to perceive, imagine and judge. PyTorch answers on a laptop, plain numpy in the browser.</p></div>
+<div class="card"><h3>numpy networks</h3><p>Small MLPs with LayerNorm and GELU. The error function is an approximation accurate to 1.5e-7; tests check the same moves as PyTorch.</p></div>
+<div class="card"><h3>Pyodide, pinned</h3><p>Python and numpy load from a CDN at a fixed version, so the demo cannot change under the talk.</p></div>
+<div class="card"><h3>A static site</h3><p>65 KB of sources and 0.9 MB of networks on GitHub Pages. A browser test in CI plays a move on every change.</p></div>
+</div>
+<aside>How the browser demo works, for the curious. The player’s search only asks its networks three things: perceive a position, imagine a move, judge a position. On a laptop PyTorch answers, in the browser a plain numpy reimplementation, tested to make the same moves. Pyodide runs Python in the page, pinned to one version. The whole site is static: 65 kilobytes of code and less than a megabyte of networks, checked by a browser test in CI.</aside>
+</section>

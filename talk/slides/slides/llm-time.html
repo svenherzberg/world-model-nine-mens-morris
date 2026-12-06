@@ -1,0 +1,23 @@
+<section id="llm-time">
+<p class="eyebrow">World model against LLM</p>
+<h2>Give the world model the LLM’s time</h2>
+<div class="cols" style="flex:none">
+<div class="card col">
+<p class="tag">8 moves</p>
+<p class="big">92%</p>
+<p>in 6 s with a beam of 16,384. Sonnet: 92% in 16 s.</p>
+</div>
+<div class="card col">
+<p class="tag">12 moves</p>
+<p class="big">74%</p>
+<p>in 3 s, copies merged. Sonnet: 96% in 41 s. Haiku: 76%.</p>
+</div>
+<div class="card col" style="background:#1A2332">
+<p class="tag" style="color:#E3A92B">The surprise</p>
+<p class="big" style="color:#E3A92B">94%</p>
+<p style="color:#C3CDD9">of the widest beam held copies: the same position, reached by moves in another order.</p>
+</div>
+</div>
+<p style="margin-top:48px">The model recognises its own copies in latent space. Merging them gives the same results in a fifteenth of the time. With the search fixed, the model itself is the limit: at 12 moves, 10 or 11 of 50 failures are errors of imagination.</p>
+<aside>A fair question: what if the world model gets as much time as the LLM? At 8 moves it draws level with Sonnet, 92 percent, in 6 instead of 16 seconds. At 12 moves it gets to about Haiku’s level, not Sonnet’s. And the surprise: up to 94 percent of the beam held copies, the same position reached by moves in a different order. The model can recognise those copies in its own latent space; merging them gives the same results in a fifteenth of the time. Once the search is good enough, what is left are errors of imagination.</aside>
+</section>

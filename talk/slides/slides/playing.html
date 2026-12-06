@@ -1,0 +1,23 @@
+<section id="playing">
+<p class="eyebrow">From planning to playing</p>
+<h2>A full game needs a judge: LeCun’s critic</h2>
+<div class="cols" style="gap:32px">
+<div class="card col">
+<p class="tag">1 · Imagine</p>
+<h3>Two turns ahead</h3>
+<p>Its own move and every reply, imagined by the world model, searched with alpha-beta.</p>
+</div>
+<div class="card col">
+<p class="tag">2 · Look further</p>
+<h3>Along mills</h3>
+<p>Where the search ends, it follows moves that close a mill for two more turns, as chess engines follow captures.</p>
+</div>
+<div class="card col">
+<p class="tag">3 · Judge</p>
+<h3>With the critic</h3>
+<p>A small network trained on how real games ended estimates who is winning an imagined position.</p>
+</div>
+</div>
+<p style="margin-top:40px">No policy is learned, no reinforcement learning: every move comes from planning, in 0.03 to 0.07 seconds on average.</p>
+<aside>Puzzles have a goal position. A real game does not: you need to know whether an imagined position is good. LeCun’s architecture has a module for that, the critic. Ours is a small network trained on how real games ended: given a latent, how likely is White to win. The player imagines two turns ahead with alpha-beta search, follows mill-closing moves two more turns at the edge, the quiescence trick from chess engines, and lets the critic judge the leaves. No policy, no reinforcement learning. Every move is planned.</aside>
+</section>

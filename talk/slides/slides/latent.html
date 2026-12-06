@@ -1,0 +1,14 @@
+<section id="latent">
+<p class="eyebrow">Inside the latent space</p>
+<h2>Same information as the board, a different map</h2>
+<div class="cols" style="align-items:flex-start">
+<div class="col">
+<p>t-SNE maps of 5,000 positions: the raw board, the trained model, and an untrained model of the same shape.</p>
+<p><b>Only the trained model orders its space by material:</b> one region where Black is ahead, one where White is, a gradient between.</p>
+<p>Linear probes read material and the winner just as well from the raw board. The model does not discover more; it arranges the same facts so that positions are close when the same side is ahead.</p>
+<p class="small" style="margin-top:auto">Untrained control: material R² 0.26, winner 68%. Trained: 0.99 and 87%. Raw board: 1.00 and 86%.</p>
+</div>
+<img src="/_blob/24ea62fdc424c850b9cb46339e8907c9" alt="Three rows of t-SNE maps (raw board features, trained world model, untrained model), each coloured by game phase, material balance and outcome; only the trained model shows a clear split by material" style="width:693px; height:650px; object-fit:contain; flex:none">
+</div>
+<aside>What does the latent space look like? These are t-SNE maps of 5,000 positions from new games: the raw board on top, the trained model in the middle, an untrained model of the same shape at the bottom, coloured by phase, material and outcome. Only the trained model arranges its space by material. But be careful with the story: linear probes read material and the winner just as well from the raw board. The model does not discover anything the board does not show. It arranges the same facts so that positions are close when the same side is ahead, which is what a planner needs.</aside>
+</section>

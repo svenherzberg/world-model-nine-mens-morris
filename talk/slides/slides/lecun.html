@@ -1,0 +1,23 @@
+<section id="lecun" class="dark">
+<p class="eyebrow">JEPA: predicting in latent space</p>
+<h2>Predict what matters about the next state, not every detail of it</h2>
+<div class="cols" style="margin-top:24px">
+<div class="card col">
+<p class="tag">Generative models</p>
+<h3>Predict every detail</h3>
+<p>Next pixels, next tokens: everything has to be reconstructed, including what cannot be predicted.</p>
+</div>
+<div class="card col">
+<p class="tag">JEPA</p>
+<h3>Predict a representation</h3>
+<p>An encoder summarises the state; a predictor guesses the summary of the next one. Nothing is ever reconstructed.</p>
+</div>
+<div class="card col">
+<p class="tag">For planning</p>
+<h3>Search where it is cheap</h3>
+<p>Imagining a future is one small network call, so a planner can try thousands of them.</p>
+</div>
+</div>
+<p class="source">Yann LeCun, A Path Towards Autonomous Machine Intelligence (2022); I-JEPA 2023, V-JEPA 2024, V-JEPA 2 2025</p>
+<aside>Yann LeCun’s argument, from his 2022 position paper. Generative models predict the next pixels or the next tokens, every detail, even what cannot be predicted. A Joint Embedding Predictive Architecture predicts in representation space instead: an encoder summarises the state, a predictor guesses the summary of the next state. Nothing is reconstructed. For planning that matters: imagining one future is a single call to a small network, so a planner can afford thousands.</aside>
+</section>

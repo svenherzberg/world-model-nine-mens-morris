@@ -1,0 +1,14 @@
+<section id="family">
+<p class="eyebrow">The JEPA family</p>
+<h2>With actions, a JEPA becomes a world model</h2>
+<table>
+<tr><th style="width:22%">Model</th><th style="width:30%">Predicts</th><th style="width:14%">Actions</th><th style="width:34%">Plans</th></tr>
+<tr><td>I-JEPA, 2023</td><td>masked image regions</td><td>no</td><td>no</td></tr>
+<tr><td>V-JEPA, 2024</td><td>masked video regions</td><td>no</td><td>no</td></tr>
+<tr><td>V-JEPA 2-AC, 2025</td><td>future video, given robot actions</td><td>yes</td><td>a robot arm, an image as goal</td></tr>
+<tr><td>PLDM, EB-JEPA</td><td>future observations, given actions</td><td>yes</td><td>yes</td></tr>
+<tr class="hl"><td>This talk</td><td>the next position, given a move</td><td>yes</td><td>beam search, a position as goal</td></tr>
+</table>
+<p class="source">No masking here, but time: context is the position before a move, target the position after it. Encoder and predictor are trained together, from scratch.</p>
+<aside>Where this sits. I-JEPA and V-JEPA learn representations from images and video; they have no actions and cannot plan. The members with actions are world models: V-JEPA 2-AC plans a robot arm towards a goal image, PLDM and EB-JEPA learn encoder and dynamics together. This project is the small, board-game cousin of that second group: no masking, but time, and everything trained from scratch.</aside>
+</section>

@@ -1,0 +1,23 @@
+<section id="training">
+<p class="eyebrow">Building it in PyTorch</p>
+<h2>Trained by watching, checked by planning</h2>
+<div class="cols" style="flex:none; gap:48px">
+<div class="col">
+<p class="big">6,000</p>
+<p>games watched: 1,000 of random moves, 5,000 of the engine against itself</p>
+</div>
+<div class="col">
+<p class="big">5</p>
+<p>moves imagined ahead per training example, each from the model’s own prediction</p>
+</div>
+<div class="col">
+<p class="big">98%</p>
+<p>of puzzles solved with 3 moves between start and goal; 100% with 1 and 2</p>
+</div>
+</div>
+<div class="card" style="margin-top:64px">
+<p class="tag">A puzzle</p>
+<p>A start position and a goal position from a real game. Find the moves that lead from one to the other, for both players. The model plans; the referee checks.</p>
+</div>
+<aside>Training is plain self-supervised learning on watched games: a thousand random games and five thousand games of the engine against itself. Each training example imagines five moves ahead from the model’s own predictions, so it learns to stay on track the way the planner uses it. How do we know it learned something? Planning puzzles: a start and a goal position from a real game, find the moves in between. With a beam of 64 it solves 100, 100 and 98 of 100 puzzles one, two and three moves deep, in milliseconds.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="when-which">
+<p class="eyebrow">World model against LLM</p>
+<h2>When to reach for which</h2>
+<div class="cols">
+<div class="card col">
+<p class="tag" style="color:#2E6DB4">An LLM, when</p>
+<ul class="points">
+<li>you need a few good plans, not thousands</li>
+<li>the world is open and described in language</li>
+<li>seconds and cents per plan are fine</li>
+<li>there is no data to train a model of the domain</li>
+</ul>
+</div>
+<div class="card col" style="background:#1A2332">
+<p class="tag" style="color:#E3A92B">A world model, when</p>
+<ul class="points" style="color:#C3CDD9">
+<li>a decision weighs many futures, as in a game or a robot</li>
+<li>it must answer in milliseconds, on a laptop or in a browser</li>
+<li>plans must stay legal by construction</li>
+<li>you can watch the domain and train a small model</li>
+</ul>
+</div>
+</div>
+<p style="margin-top:40px; font-size:40px; color:#1A2332; font-weight:600">Or both: the LLM sets the goal, the world model checks the consequences.</p>
+<aside>So when to use which? An LLM when you need a few good plans in an open world described in language, and seconds and cents per plan are fine. A world model when a decision has to weigh many futures, fast, cheap, on small hardware, and you can observe the domain. And the most interesting systems will probably use both: the LLM decides what to aim for, the world model checks what would actually happen.</aside>
+</section>

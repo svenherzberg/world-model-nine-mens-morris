@@ -1,0 +1,11 @@
+<section id="next">
+<p class="eyebrow">Open questions</p>
+<h2>Where the next gains probably are</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; flex:1">
+<div class="card"><p class="tag">Imagination</p><h3>A model trained on longer rollouts</h3><p>Fewer model errors at 12 moves, where the search is no longer the limit.</p></div>
+<div class="card"><p class="tag">Distance</p><h3>A learned distance to the goal</h3><p>How many moves apart two positions are, learned from the same games: LeCun’s cost module.</p></div>
+<div class="card"><p class="tag">Hierarchy</p><h3>Subgoals that moves can reach</h3><p>Rank the real 4-move candidates by how close the coarse model gets from them to the goal.</p></div>
+<div class="card"><p class="tag">Playing</p><h3>Merging in the browser demo, games against people</h3><p>Check merging in full games; learn from human games without storing them online.</p></div>
+</div>
+<aside>Open questions, for the internal version or for questions after the talk. The search is no longer the bottleneck, so the next gains are in imagination: train on longer rollouts, or learn a distance that knows how many moves two positions are apart, LeCun’s cost module. Hierarchy needs subgoals that real moves can reach. And for the demo: turn on merging and, one day, learn from games against people.</aside>
+</section>

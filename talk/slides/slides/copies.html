@@ -1,0 +1,25 @@
+<section id="copies">
+<p class="eyebrow">Details: the search</p>
+<h2>The model reorders moves, and fills its beam with copies</h2>
+<div class="cols">
+<div class="col">
+<p>The planner often finds the known solution in another order: two moves of White that do not interact, swapped. It was never told that independent moves commute.</p>
+<div class="card" style="gap:8px">
+<p class="small"><b>Known:</b> White 21 → 22, Black 3 → 10, White 7 → 6</p>
+<p class="small"><b>Plan:</b> White 7 → 6, Black 3 → 10, White 21 → 22</p>
+</div>
+<p>The flip side: in a wide beam, up to 94% of the slots hold such copies.</p>
+</div>
+<div class="col">
+<table>
+<tr><th style="width:44%">Merging copies</th><th style="width:28%">8 moves</th><th style="width:28%">12 moves</th></tr>
+<tr><td>Beam 64</td><td>72%</td><td>30%</td></tr>
+<tr class="hl"><td>Beam 64, merged</td><td>78%</td><td>42%</td></tr>
+<tr><td>Beam 1,024</td><td>84%</td><td>52%</td></tr>
+<tr class="hl"><td>Beam 1,024, merged</td><td>84%</td><td>68%</td></tr>
+</table>
+<p class="small">Merged: of candidates imagined within 0.05 of each other, only the best stays. Decided in latent space, not on the board, and at no extra time.</p>
+</div>
+</div>
+<aside>A detail for the internal version. Early on the planner found plans in a different order than the known solution: two independent White moves swapped. Nobody told it that such moves commute. The flip side showed up much later: in a wide beam, most slots hold the same position reached in different orders. Merging candidates the model imagines almost alike frees the beam: at the default beam of 64, 12-move puzzles go from 30 to 42 percent, at the same speed.</aside>
+</section>

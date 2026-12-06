@@ -1,0 +1,14 @@
+<section id="dead-ends">
+<p class="eyebrow">What did not work</p>
+<h2>Dead ends, kept on purpose</h2>
+<table>
+<tr><th style="width:34%">Idea</th><th style="width:30%">Result</th><th style="width:36%">Why, probably</th></tr>
+<tr><td>Better critics: draws, imagined positions, wider</td><td>no gain: 15–21% against 20%</td><td>more accurate on paper, not a better guide for the search</td></tr>
+<tr><td>Learning from its own games</td><td>worse: 24% to 16% against depth 2</td><td>outcomes say who lost, not which move lost it</td></tr>
+<tr><td>Looking three turns ahead</td><td>no better against depth 2, much slower</td><td>the search ends after its own move</td></tr>
+<tr><td>Looking further along mills with the old critic</td><td>17% to 11%</td><td>only as good as the critic judging the end</td></tr>
+<tr class="hl"><td>Subgoals from a 4-move jump model</td><td>68% to 58% at 12 moves</td><td>subgoals real moves cannot reach</td></tr>
+</table>
+<p class="source">Points against alpha-beta depth 2, or puzzles solved. Details in the developer notes.</p>
+<aside>For the internal version, the dead ends. Better critics on paper did not play better. Learning from its own games made the player steadily worse: the credit-assignment problem that reinforcement learning solves with very many games. Looking three turns ahead did not pay against depth 2. Following mills at the edge of the search hurt with the old critic. And the first hierarchical planner was led astray by subgoals no real moves could reach. All of it stays in the notes.</aside>
+</section>

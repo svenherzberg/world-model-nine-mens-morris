@@ -1,0 +1,23 @@
+<section id="encoding">
+<p class="eyebrow">Building it in PyTorch</p>
+<h2>A position is 76 numbers, a move one of 1,248 ids</h2>
+<div class="cols">
+<div class="card col">
+<p class="big">76</p>
+<h3>numbers per position</h3>
+<p>24 points × empty, white or black, plus whose turn it is, the stones still in hand, and whether a stone must be taken.</p>
+</div>
+<div class="card col">
+<p class="big">1,248</p>
+<h3>possible moves</h3>
+<p>Place on a point, move from one point to another, take a stone: 624 moves, once for White and once for Black.</p>
+</div>
+<div class="card col" style="background:#1A2332">
+<p class="big" style="color:#E3A92B">64</p>
+<h3 style="color:#F3F5F7">numbers per latent</h3>
+<p style="color:#C3CDD9">Encoder and predictor are small MLPs, 256 units wide. World model and critic together: 1.4 MB.</p>
+</div>
+</div>
+<p style="margin-top:40px">“White places on 4” and “Black places on 4” are different moves. Remember that; it comes back.</p>
+<aside>How a position looks to the network: 72 numbers for the board, one-hot per point, plus whose turn it is, the stones in hand, and a flag for a pending capture. 76 in total. A move is one of 1,248 ids, and the player is part of the move: White placing on point 4 is a different action from Black placing on point 4. That detail will come back in a minute. The latent space has 64 dimensions, the networks are small MLPs, and everything together is 1.4 megabytes.</aside>
+</section>

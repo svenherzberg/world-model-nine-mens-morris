@@ -1,0 +1,13 @@
+<section id="planning">
+<p class="eyebrow">Planning</p>
+<h2>Planning is a search over imagined futures</h2>
+<div class="cols" style="flex:none; gap:32px">
+<div class="card col"><p class="big" style="font-size:72px">1</p><h3>Encode</h3><p>the start and the goal position.</p></div>
+<div class="card col"><p class="big" style="font-size:72px">2</p><h3>Ask</h3><p>the referee which moves are legal.</p></div>
+<div class="card col"><p class="big" style="font-size:72px">3</p><h3>Imagine</h3><p>where each move leads, all in one batch.</p></div>
+<div class="card col"><p class="big" style="font-size:72px">4</p><h3>Keep</h3><p>the 64 closest to the goal, and repeat.</p></div>
+</div>
+<p class="code" style="margin-top:48px">cost = ‖ imagined latent − encoded goal ‖</p>
+<p style="margin-top:40px">Beam search in latent space. The referee says which moves exist, the model imagines what they do. With a beam of 1,024, one 12-move search imagines more than 100,000 moves in under a second on a CPU.</p>
+<aside>Planning, given a goal position. Encode start and goal. Ask the referee for the legal moves. Imagine where each one leads, all candidates in one batch. Keep the 64 imagined positions closest to the goal and repeat, move by move. The cost is just the distance in latent space. This is beam search, nothing exotic, but every step is imagined: the referee says which moves exist, never what they do.</aside>
+</section>
