@@ -39,14 +39,12 @@ The two pictures are uploaded copies of figures in this repository:
 
 ## Where the numbers come from
 
-Every number on a slide is from a developer note. Some come from
-branches not yet merged into `main` when the deck was made:
-
-* `search-budget` (pull request #4): the LLM's time for the world
-  model, merging copies in the beam
-  ([note](https://github.com/svenherzberg/world-model-nine-mens-morris/blob/search-budget/developer-notes/2026-12-06-search-budget.md)).
-* `h-jepa`: the first try at hierarchical planning
-  ([note](https://github.com/svenherzberg/world-model-nine-mens-morris/blob/h-jepa/developer-notes/2026-12-06-h-jepa-first-try.md)).
+Every number on a slide is from a developer note on `main`; the
+newest ones are the
+[search budget](../developer-notes/2026-12-06-search-budget.md) and
+[H-JEPA, first try](../developer-notes/2026-12-06-h-jepa-first-try.md)
+(pull requests #4 and #5). The experiments behind them are listed in
+[experiments/README.md](../experiments/README.md).
 
 Before the talk: check the browser demo's address on the demo and the
 last slide, and update the counts of experiments and notes on the
