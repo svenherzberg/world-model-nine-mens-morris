@@ -90,3 +90,26 @@ At 12 moves the world model's planning breaks down, mostly in the
 search: the beam drops the right sequence long before the end. Whether
 the LLM breaks down at 12 moves too is the open question; with new API
 credit, `llm_small.sh` can run again without the world-model part.
+
+## 4. t-SNE: same information as the board, but a different geometry
+
+`experiments/latent_tsne.sh`, run `47636240576`, figure
+[`docs/figures/latent_tsne.png`](../docs/figures/latent_tsne.png): t-SNE
+maps of the raw board features, the trained world model and an
+untrained model of the same shape, on the same 5,000 positions.
+
+* **Raw board and untrained model look alike.** Only the placing phase
+  forms a cluster of its own; material and outcome are scattered all
+  over the map.
+* **The trained model arranges its whole space by material:** Black
+  ahead in one region, White ahead in another, with a smooth gradient
+  between, and how the game ended follows the same split.
+* With section 1: the trained latent space holds the same information
+  as the board (linear probes), but in a different geometry. For the
+  model, positions are close when the same side is ahead, not when the
+  stones stand in similar places. That is the picture for the talk's
+  "what the latent space looks like" slide, with the two controls
+  beside it.
+* Caveat: t-SNE keeps neighbourhoods, not distances; the regions can
+  be read, the space between them cannot. All three maps use the same
+  settings and seed.
