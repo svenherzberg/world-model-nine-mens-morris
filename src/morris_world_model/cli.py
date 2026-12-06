@@ -325,6 +325,12 @@ def _add_match_command(commands: argparse._SubParsersAction) -> None:
         help="games played in parallel, 0 = one per CPU core",
     )
     match.add_argument(
+        "--opening-moves",
+        type=int,
+        default=0,
+        help="random actions per side at the start, so games differ",
+    )
+    match.add_argument(
         "--oracle-latents",
         action="store_true",
         help="diagnostic: judge the real positions instead of imagined "
@@ -583,7 +589,13 @@ def _match(args: argparse.Namespace) -> None:
     make_opponent: PlayerFactory = partial(random_player, args.seed)
     if args.opponent == "alphabeta":
         make_opponent = partial(alphabeta_player, args.depth, args.seed)
-    run_match(make_model, make_opponent, args.games, args.processes)
+    run_match(
+        make_model,
+        make_opponent,
+        args.games,
+        args.processes,
+        args.opening_moves,
+    )
 
 
 def _play(args: argparse.Namespace) -> None:
