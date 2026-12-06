@@ -58,6 +58,20 @@ So the strong form of the talk's opening claim did not survive the
 data, and the talk is better for it: on these puzzles the LLM is the
 better planner, and the world model the much cheaper one.
 
+## Twelve moves, and a run that ran out of money
+
+One more try, a day later: 12 moves, and a small LLM next to the large
+one. Halfway through, the experiment stopped, not because the puzzles
+ran out but the API credit did. After a top-up of 20 euros, the rest
+cost about three dollars.
+
+At 12 moves the large LLM still solved 96%, taking 40 seconds and
+about 5,000 tokens per puzzle, five cents each. The world model fell
+to 30%, 52% with its widest search. The small LLM did break down, to
+76%, writing even more than the large one to get there. So far the
+limit of planning in text shows up in the size of the model, not in
+the method.
+
 ## What we take from it
 
 * **Test the claim before you build on it.** The claim was the hook of

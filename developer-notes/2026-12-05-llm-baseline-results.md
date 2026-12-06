@@ -61,9 +61,13 @@ tokens. Time per puzzle measured directly now.
 | 4       | 96% · 10 ms           |          |           | 98% · 7.4 s |
 | 6       | 74% · 18 ms           | 90% · 54 ms | 92% · 177 ms | 98% · 12.5 s |
 | 8       | 72% · 26 ms           | 82% · 83 ms | 84% · 308 ms | 92% · 16.0 s |
+| 12      | 30% · 47 ms           |          | 52% · 0.7 s | 96% · 40.6 s |
 
 LLM tokens per puzzle: about 1,220 in; 930, 1,600 and 2,070 out on
-average for 4, 6 and 8 actions, at most 4,470.
+average for 4, 6 and 8 actions, at most 4,470. The 12-action row was
+added on 6 December, together with Claude Haiku on 4, 8 and 12
+actions (98, 84 and 76%): see
+[Checks before the talk](2026-12-06-talk-checks.md#3-a-small-llm-and-12-moves).
 
 * **The LLM is better at long puzzles** and stays above 90%. Every one
   of its failures is an illegal move (1, 1 and 4): it occasionally

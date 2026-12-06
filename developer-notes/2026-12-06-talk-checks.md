@@ -58,12 +58,14 @@ counts its distinct games.
   [The opponent nobody trained for](learning-stories/2026-12-05-the-opponent-nobody-trained-for.md),
   which now has an epilogue.
 
-## 3. A small LLM, and 12 moves: partly run
+## 3. A small LLM, and 12 moves
 
 `experiments/llm_small.sh`, run `47628530872`. The run stopped when the
 API credit was used up (HTTP 400, "credit balance is too low"), after
-Haiku's puzzles with 1 to 3 moves. Not run: Haiku with 4, 8 and 12
-moves, Sonnet with 12 moves.
+Haiku's puzzles with 1 to 3 moves. After a top-up the rest ran on
+6 December: `experiments/llm_haiku_long.sh` (run `47637651116`) and
+`experiments/llm_sonnet_12.sh` (run `47637653175`). Every horizon
+starts from the same seed, so all models get the same puzzles.
 
 **Claude Haiku 5.5**, the same 100 puzzles per horizon as Sonnet, no
 tools, up to 16,000 output tokens:
@@ -87,9 +89,42 @@ stays the same.
 | 1,024      | 52%    | 18            | 6            | 0.7 s           |
 
 At 12 moves the world model's planning breaks down, mostly in the
-search: the beam drops the right sequence long before the end. Whether
-the LLM breaks down at 12 moves too is the open question; with new API
-credit, `llm_small.sh` can run again without the world-model part.
+search: the beam drops the right sequence long before the end.
+
+**All three on longer puzzles**, 50 each (Sonnet at 4 and 8 moves and
+the world model at 4 and 8 from 5 December, same puzzles):
+
+| Moves | Sonnet       | Haiku        | World model, beam 64 | beam 1,024    |
+|------:|-------------:|-------------:|---------------------:|--------------:|
+| 4     | 98% · 7.4 s  | 98% · 6.7 s  | 96% · 10 ms          |               |
+| 8     | 92% · 16.0 s | 84% · 16.3 s | 72% · 26 ms          | 84% · 308 ms  |
+| 12    | 96% · 40.6 s | 76% · 39.1 s | 30% · 47 ms          | 52% · 0.7 s   |
+
+Output tokens per puzzle at 12 moves: Sonnet 5,100, Haiku 8,100 on
+average; both hit the 16,000 limit at least once. Input about 1,220.
+
+* **Sonnet does not break down at 12 moves.** 96% is within the noise
+  of 50 puzzles from 92% at 8. Its two failures: one answer that could
+  not be parsed, one illegal move.
+* **Haiku does:** 98, 84, 76%. At 12 moves 8 answers could not be
+  parsed and 3 contained an illegal move. It writes more than Sonnet
+  and is no faster: a small model is cheaper, not quicker, at long
+  plans.
+* **The world model breaks down first**, and mostly in its search (18
+  of 24 failures at beam 1,024). It stays about 60 times faster than
+  the LLMs with its widest beam, about 850 times with the default
+  beam.
+* **Cost per puzzle at 12 moves:** Sonnet about 5 cents ($2 / $10 per
+  million input / output tokens), Haiku about 0.4 cents ($0.10 /
+  $0.50), the world model nothing but CPU time. The two reruns cost
+  about $3, $2.67 of it for Sonnet.
+* **For the talk:** the framing from 5 December holds and gets
+  sharper. On these puzzles a frontier LLM is the better planner at
+  every horizon tested; the limit of planning in text shows up in the
+  smaller model, not in the method. The world model's case is speed,
+  cost and size, and its weakness at long horizons is mostly its
+  search. The scale caveat stands: a 1.4 MB demo model against
+  frontier LLMs.
 
 ## 4. t-SNE: same information as the board, but a different geometry
 

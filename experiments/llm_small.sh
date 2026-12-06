@@ -5,6 +5,8 @@
 # where planning in text breaks down. Up to 16,000 output tokens, so
 # answers are not cut off.
 # Results: developer-notes/ (LLM baseline results note)
+# The API credit ran out after Haiku's 1-3 moves; the rest was rerun
+# with llm_haiku_long.sh and llm_sonnet_12.sh.
 set -euo pipefail
 LONG="--max-tokens 16000"
 
