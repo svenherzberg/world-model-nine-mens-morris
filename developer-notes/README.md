@@ -58,6 +58,7 @@ Open questions
 | 2026-12-05 | [How strong can the player get? (branch `stronger-player`)](2026-12-05-stronger-player.md) |
 | 2026-12-05 | [The browser demo: the model plays in the visitor's browser](2026-12-05-browser-demo.md) |
 | 2026-12-05 | [LLM baseline: the LLM solves the puzzles too](2026-12-05-llm-baseline-results.md) |
+| 2026-12-06 | [Checks before the talk: latent space, a small LLM, varied openings](2026-12-06-talk-checks.md) |
 
 ## Learning stories
 
