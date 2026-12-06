@@ -55,3 +55,18 @@ a stronger one it costs.
   went up while the play stayed the same; the search's tactics went
   up while the play got worse against one opponent. Measure the thing
   you care about, playing strength, directly.
+
+## Epilogue, a day later: count your games
+
+The weakness against depth 3 turned out to be mostly a measurement
+artifact. Those 100 games had no random moves at the start, so their
+only variety came from the engine breaking ties, and the new player's
+100 games against depth 3 held just 39 different ones: it lost the
+same few lines over and over. With two random opening moves per side,
+every game differs, and the new player scores 50% against depth 3
+against the old player's 44%, and is better against every opponent
+([talk checks](../2026-12-06-talk-checks.md)).
+
+So the lesson grows by one line: **an untouched opponent only tells
+the truth if the games against it are many and different.** Count the
+distinct games before trusting a percentage.

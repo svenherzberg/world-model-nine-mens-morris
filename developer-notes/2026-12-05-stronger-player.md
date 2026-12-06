@@ -201,6 +201,11 @@ The limits held throughout: no rules in the model, no engine
 evaluation copied, moves chosen by planning, 0.03-0.07 s per move on
 average (single moves up to about 2 s where a side may fly).
 
+**Update, 6 December:** with two random opening moves per side, the
+branch player scores 82%, 54% and 50% against depth 1, 2 and 3 (first
+player: 49%, 26%, 44%); the depth-3 games above held only 39 distinct
+games ([talk checks](2026-12-06-talk-checks.md)).
+
 ## Next steps, on a local machine
 
 Everything here runs locally and much faster than in CI (README,
