@@ -33,6 +33,12 @@ per run for Claude Sonnet, cents for Claude Haiku.
 | `search_budget_8.sh` | The same at 8 moves | [search budget](../developer-notes/2026-12-06-search-budget.md) |
 | `search_merge.sh` | Does merging candidates imagined close together help? | [search budget](../developer-notes/2026-12-06-search-budget.md) |
 
+## Planning on two levels (branch `h-jepa`)
+
+| Script | Question | Results |
+|--------|----------|---------|
+| `h_jepa.sh` | Do a 4-move macro model, subgoals and re-imagined segment ends help at 8 and 12 moves? | [H-JEPA, first try](../developer-notes/2026-12-06-h-jepa-first-try.md) |
+
 ## Playing whole games
 
 | Script | Question | Results |

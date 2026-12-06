@@ -356,6 +356,10 @@ results, is collected in [`developer-notes/`](developer-notes/).
       72% at 12; merging copies in latent space gives the same in a
       fifteenth of the time; now model errors are the limit
       ([notes](developer-notes/2026-12-06-search-budget.md))
+- [x] H-JEPA, first try (branch `h-jepa`): a macro model that jumps
+      four moves and subgoals from it; no gain yet, free subgoals
+      mislead the search
+      ([notes](developer-notes/2026-12-06-h-jepa-first-try.md))
 - [ ] Notebook that runs in Google Colab
 
 ## License
