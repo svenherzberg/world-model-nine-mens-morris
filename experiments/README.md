@@ -29,9 +29,9 @@ per run for Claude Sonnet, cents for Claude Haiku.
 
 | Script | Question | Results |
 |--------|----------|---------|
-| `search_budget.sh` | 12 moves with beams up to 65,536: what does the LLM's time buy? | search budget note (in progress) |
-| `search_budget_8.sh` | The same at 8 moves | search budget note (in progress) |
-| `search_merge.sh` | Does merging candidates imagined close together help? | search budget note (in progress) |
+| `search_budget.sh` | 12 moves with beams up to 65,536: what does the LLM's time buy? | [search budget](../developer-notes/2026-12-06-search-budget.md) |
+| `search_budget_8.sh` | The same at 8 moves | [search budget](../developer-notes/2026-12-06-search-budget.md) |
+| `search_merge.sh` | Does merging candidates imagined close together help? | [search budget](../developer-notes/2026-12-06-search-budget.md) |
 
 ## Playing whole games
 
