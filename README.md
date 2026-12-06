@@ -322,7 +322,8 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] Browser demo on GitHub Pages: the model plays in the page
       ([notes](developer-notes/2026-12-05-browser-demo.md))
 - [ ] Learn from games against people (step 2)
-- [ ] LLM baseline: run it (built, waiting for the final model)
+- [x] LLM baseline: the LLM solves the puzzles too, the world model is
+      50-700 times faster ([notes](developer-notes/2026-12-05-llm-baseline-results.md))
 - [ ] Notebook that runs in Google Colab
 
 ## License
