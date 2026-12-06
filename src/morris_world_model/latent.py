@@ -12,14 +12,17 @@ import logging
 import math
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from .analysis import (
+    Positions,
     ProbeResults,
     collect_positions,
     outcome_direction,
     pca_2d,
     probe,
+    tsne_2d,
 )
 from .config import LatentConfig, ModelConfig
 from .device import resolve_device
@@ -80,6 +83,48 @@ def run_latent_analysis(
             title="Latent space of the world model (PCA)",
         )
         logger.info("saved figure to %s", config.figure)
+
+
+def run_tsne_comparison(
+    checkpoint_path: Path, config: LatentConfig, path: Path
+) -> None:
+    """t-SNE maps of the raw board features, the trained model and an
+    untrained one of the same shape, on the same positions: what the
+    map shows only for the trained model was learned."""
+    device = resolve_device(config.device)
+    positions = collect_positions(
+        config.num_games, config.max_plies, config.max_positions, config.seed
+    )
+    trained = load_checkpoint(checkpoint_path, device)
+    torch.manual_seed(config.seed)
+    untrained = JEPAWorldModel(ModelConfig()).to(device).eval()
+    panels = [("raw board features", tsne_2d(positions.features, config.seed))]
+    for name, model in (
+        ("trained world model", trained),
+        ("untrained, same shape", untrained),
+    ):
+        latents = _target_latents(model, positions, device)
+        panels.append((name, tsne_2d(latents, config.seed)))
+        logger.info("t-SNE of the %s done", name)
+
+    from .plots import plot_projections
+
+    plot_projections(
+        panels,
+        positions,
+        path,
+        title=f"t-SNE of the latent space, {len(positions)} positions "
+        "from new random games",
+    )
+    logger.info("saved figure to %s", path)
+
+
+def _target_latents(
+    model: JEPAWorldModel, positions: Positions, device: torch.device
+) -> np.ndarray:
+    with torch.no_grad():
+        features = torch.from_numpy(positions.features).to(device)
+        return model.encode_target(features).cpu().numpy()
 
 
 def _log_probes(name: str, results: ProbeResults) -> None:

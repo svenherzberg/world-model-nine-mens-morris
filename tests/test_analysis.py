@@ -108,3 +108,24 @@ def test_latent_report_on_an_untrained_model(caplog) -> None:
     with caplog.at_level(logging.INFO):
         run_latent_analysis(None, config)
     assert "latents of an untrained model" in caplog.text
+
+
+def test_tsne_maps_two_dimensions() -> None:
+    pytest.importorskip("sklearn")
+    from morris_world_model.analysis import tsne_2d
+
+    points = tsne_2d(np.random.default_rng(0).normal(size=(60, 8)), seed=0)
+    assert points.shape == (60, 2)
+
+
+def test_projection_figure(tmp_path) -> None:
+    pytest.importorskip("matplotlib")
+    from morris_world_model.analysis import collect_positions
+    from morris_world_model.plots import plot_projections
+
+    positions = collect_positions(4, 60, 100, seed=0)
+    rng = np.random.default_rng(0)
+    panels = [(name, rng.normal(size=(len(positions), 2))) for name in "ab"]
+    path = tmp_path / "maps.png"
+    plot_projections(panels, positions, path, title="test")
+    assert path.stat().st_size > 0

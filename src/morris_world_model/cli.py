@@ -277,6 +277,13 @@ def _add_latent_command(commands: argparse._SubParsersAction) -> None:
         action="store_true",
         help="control: a randomly initialised model instead",
     )
+    latent.add_argument(
+        "--tsne",
+        type=Path,
+        default=None,
+        help="also save t-SNE maps of the trained and an untrained model "
+        "here (needs scikit-learn)",
+    )
     latent.add_argument("--device", default=LatentConfig.device)
     latent.add_argument("--seed", type=int, default=LatentConfig.seed)
 
@@ -546,6 +553,12 @@ def _latent(args: argparse.Namespace) -> None:
         untrained=args.untrained,
     )
     run_latent_analysis(checkpoint, latent_config)
+    if args.tsne is not None:
+        if checkpoint is None:
+            raise SystemExit("--tsne compares with the trained model")
+        from .latent import run_tsne_comparison
+
+        run_tsne_comparison(checkpoint, latent_config, args.tsne)
 
 
 def _llm(args: argparse.Namespace) -> None:

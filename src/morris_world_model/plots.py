@@ -92,6 +92,71 @@ def plot_latent_space(
     plt.close(figure)
 
 
+def plot_projections(
+    panels: list[tuple[str, np.ndarray]],
+    positions: Positions,
+    path: Path,
+    title: str,
+) -> None:
+    """One row per 2D map (e.g. trained vs. untrained model), coloured
+    by game phase, material balance and how the game ended."""
+    import matplotlib
+
+    matplotlib.use("Agg")  # no display needed
+    import matplotlib.pyplot as plt
+
+    figure, grid = plt.subplots(
+        len(panels),
+        3,
+        figsize=(16, 5 * len(panels)),
+        constrained_layout=True,
+        squeeze=False,
+    )
+    style = {"s": 5, "alpha": 0.6, "linewidths": 0}
+    limit = max(1, int(np.abs(positions.material).max()))
+    for row, (name, points) in enumerate(panels):
+        x, y = points[:, 0], points[:, 1]
+        for phase, colour in _PHASE_COLOURS.items():
+            mask = positions.phases == phase
+            grid[row, 0].scatter(
+                x[mask], y[mask], c=colour, label=phase.name.lower(), **style
+            )
+        scatter = grid[row, 1].scatter(
+            x,
+            y,
+            c=positions.material,
+            cmap="coolwarm_r",
+            vmin=-limit,
+            vmax=limit,
+            **style,
+        )
+        figure.colorbar(
+            scatter, ax=grid[row, 1], label="white minus black pieces"
+        )
+        for outcome, colour in _OUTCOME_COLOURS.items():
+            mask = positions.outcomes == outcome
+            grid[row, 2].scatter(
+                x[mask],
+                y[mask],
+                c=colour,
+                label=outcome.name.lower().replace("_", " "),
+                **style,
+            )
+        grid[row, 0].set_ylabel(name, fontsize=13)
+        for axis in grid[row]:
+            axis.set_xticks([])
+            axis.set_yticks([])
+    grid[0, 0].set_title("Game phase of the player to move")
+    grid[0, 1].set_title("Material balance")
+    grid[0, 2].set_title("How the game ended")
+    grid[0, 0].legend(markerscale=3)
+    grid[0, 2].legend(markerscale=3)
+    figure.suptitle(title)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path, dpi=150)
+    plt.close(figure)
+
+
 def _plot_outcome_direction(axis, direction: OutcomeDirection) -> None:
     axis.set_title("Unseen games along the learned 'who wins' direction")
     if len(direction.scores) == 0:
