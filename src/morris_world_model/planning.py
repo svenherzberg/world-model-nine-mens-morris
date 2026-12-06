@@ -11,6 +11,12 @@ The rules engine is only asked which moves are legal and who makes
 them. Where a move leads is never looked up: it is imagined by the
 world model.
 
+Different move orders often lead to the same position. With
+``merge_radius > 0`` the planner keeps only one of several candidates
+whose imagined positions lie that close together, so the beam holds
+more different positions. It decides this in latent space, from what
+it imagines, not from the real board.
+
 Both players' moves are planned. The planner answers "how do I get from
 this position to that one?", not "how do I beat an opponent?".
 """
@@ -41,6 +47,12 @@ class Plan:
     distance: float  # imagined latent distance to the goal
     # Best candidates per search depth, only recorded on request.
     trace: tuple[tuple[Candidate, ...], ...] = ()
+    # Search statistics, summed over all depths.
+    beam_slots: int = 0  # nodes kept in the beam
+    # Kept nodes whose real position another kept node already has.
+    # Measured for the report only; the search never sees it.
+    duplicate_slots: int = 0
+    merged: int = 0  # candidates dropped by ``merge_radius``
 
 
 @dataclass(frozen=True)
@@ -63,10 +75,12 @@ class BeamSearchPlanner:
         model: JEPAWorldModel,
         beam_width: int,
         device: torch.device | str,
+        merge_radius: float = 0.0,
     ):
         self.model = model.eval()
         self.beam_width = beam_width
         self.device = device
+        self.merge_radius = merge_radius
 
     @torch.no_grad()
     def plan(
@@ -89,6 +103,7 @@ class BeamSearchPlanner:
         best_actions: tuple[Action, ...] = ()
         best_distance = _distance(root_latent, goal_latent)
         trace: list[tuple[Candidate, ...]] = []
+        beam_slots = duplicate_slots = merged = 0
         for _ in range(horizon):
             candidates = [
                 (node, action)
@@ -99,11 +114,18 @@ class BeamSearchPlanner:
             if not candidates:
                 break
 
-            predicted = self._imagine_step(candidates)
+            predicted = self._imagine_step(beam, candidates)
             distances = torch.linalg.vector_norm(
                 predicted - goal_latent, dim=1
             )
-            keep = torch.argsort(distances)[: self.beam_width].tolist()
+            order = torch.argsort(distances)
+            if self.merge_radius > 0:
+                keep, dropped = keep_distinct(
+                    order, predicted, self.beam_width, self.merge_radius
+                )
+                merged += dropped
+            else:
+                keep = order[: self.beam_width].tolist()
 
             beam = []
             for index in keep:
@@ -115,6 +137,8 @@ class BeamSearchPlanner:
                         actions=(*node.actions, action),
                     )
                 )
+            beam_slots += len(beam)
+            duplicate_slots += len(beam) - len({n.state for n in beam})
 
             if trace_size > 0:
                 trace.append(
@@ -129,7 +153,14 @@ class BeamSearchPlanner:
             closest = float(distances[keep[0]])
             if closest < best_distance:
                 best_actions, best_distance = beam[0].actions, closest
-        return Plan(best_actions, best_distance, tuple(trace))
+        return Plan(
+            best_actions,
+            best_distance,
+            tuple(trace),
+            beam_slots,
+            duplicate_slots,
+            merged,
+        )
 
     @torch.no_grad()
     def imagined_distance(
@@ -164,13 +195,17 @@ class BeamSearchPlanner:
         return _distance(latent_a[0], latent_b[0])
 
     def _imagine_step(
-        self, candidates: list[tuple[_Node, Action]]
+        self, beam: list[_Node], candidates: list[tuple[_Node, Action]]
     ) -> torch.Tensor:
         # The predictor was trained on encoder latents, but here it is
         # also fed its own predictions. This works because the EMA
         # target encoder (whose space the predictions live in) stays
         # close to the encoder; errors still add up with every step.
-        latents = torch.stack([node.latent for node, _ in candidates])
+        beam_latents = torch.stack([node.latent for node in beam])
+        row = {id(node): index for index, node in enumerate(beam)}
+        rows = torch.tensor(
+            [row[id(node)] for node, _ in candidates], device=self.device
+        )
         action_ids = torch.tensor(
             [
                 action_to_id(action, node.state.to_move)
@@ -178,11 +213,77 @@ class BeamSearchPlanner:
             ],
             device=self.device,
         )
-        return self.model.predictor(latents, action_ids)
+        # In chunks, so that wide beams do not run out of memory.
+        return torch.cat(
+            [
+                self.model.predictor(
+                    beam_latents[rows[start : start + _CHUNK]],
+                    action_ids[start : start + _CHUNK],
+                )
+                for start in range(0, len(candidates), _CHUNK)
+            ]
+        )
 
     def _features(self, state: GameState) -> torch.Tensor:
         features = torch.from_numpy(encode_state(state))
         return features.to(self.device).unsqueeze(0)
+
+
+_CHUNK = 131_072  # candidates imagined per predictor call
+
+
+def keep_distinct(
+    order: torch.Tensor,
+    latents: torch.Tensor,
+    width: int,
+    radius: float,
+    block: int = 2048,
+) -> tuple[list[int], int]:
+    """Up to ``width`` indices from ``order``, no two closer than ``radius``.
+
+    Goes through ``order`` (best first) and skips every candidate whose
+    latent lies within ``radius`` of one kept before it. Returns the
+    kept indices, still best first, and how many were skipped on the
+    way. Works in blocks; inside a block a candidate is compared with
+    every earlier one that is not too close to a kept one, which can
+    skip a little more than one-by-one would.
+
+    Comparing every candidate with every kept one costs about
+    ``width ** 2`` distances per depth: cheap for a few thousand, slow
+    for very wide beams.
+    """
+    kept: list[torch.Tensor] = []
+    kept_latents = latents[:0]
+    count = skipped = 0
+    for start in range(0, len(order), block):
+        indices = order[start : start + block]
+        points = latents[indices]
+        fresh = torch.ones(
+            len(indices), dtype=torch.bool, device=latents.device
+        )
+        if count:
+            nearest = torch.cdist(points, kept_latents).min(dim=1).values
+            fresh &= nearest > radius
+        close = torch.cdist(points, points) <= radius
+        rank = torch.arange(len(indices), device=latents.device)
+        earlier = rank.unsqueeze(1) > rank.unsqueeze(0)  # column earlier
+        fresh &= ~(close & earlier & fresh.unsqueeze(0)).any(dim=1)
+
+        positions = fresh.nonzero().flatten()[: width - count]
+        if len(positions) == 0:
+            skipped += len(indices)
+            continue
+        full = count + len(positions) == width
+        end = int(positions[-1]) + 1 if full else len(indices)
+        skipped += int((~fresh[:end]).sum())
+        kept.append(indices[positions])
+        kept_latents = torch.cat([kept_latents, points[positions]])
+        count += len(positions)
+        if count == width:
+            break
+    if not kept:
+        return [], skipped
+    return torch.cat(kept).tolist(), skipped
 
 
 def _distance(a: torch.Tensor, b: torch.Tensor) -> float:

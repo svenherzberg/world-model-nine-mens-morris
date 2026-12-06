@@ -351,6 +351,11 @@ results, is collected in [`developer-notes/`](developer-notes/).
       control and as t-SNE maps; with random openings the stronger
       player scores 62% on average, the first one 40%; Claude Haiku
       and 12-move puzzles ([notes](developer-notes/2026-12-06-talk-checks.md))
+- [x] Search budget (branch `search-budget`): with the LLM's time the
+      world model matches Claude Sonnet at 8 moves (92%) and reaches
+      72% at 12; merging copies in latent space gives the same in a
+      fifteenth of the time; now model errors are the limit
+      ([notes](developer-notes/2026-12-06-search-budget.md))
 - [ ] Notebook that runs in Google Colab
 
 ## License
