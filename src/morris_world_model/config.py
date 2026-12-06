@@ -99,6 +99,9 @@ class CriticConfig:
 class PlanConfig:
     horizon: int = 3  # actions between start and goal position
     beam_width: int = 64
+    # Keep one of several candidates imagined this close together
+    # (0: off). See planning.keep_distinct.
+    merge_radius: float = 0.0
     num_puzzles: int = 20
     max_opening_plies: int = 60  # how deep into a game puzzles start
     show: int = 1  # puzzles printed in full

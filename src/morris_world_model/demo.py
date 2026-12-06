@@ -27,12 +27,15 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
     """Solve ``config.num_puzzles`` puzzles and return the success rate."""
     device = resolve_device(config.device)
     model = load_checkpoint(checkpoint_path, device)
-    planner = BeamSearchPlanner(model, config.beam_width, device)
+    planner = BeamSearchPlanner(
+        model, config.beam_width, device, config.merge_radius
+    )
     rng = np.random.default_rng(config.seed)
 
     solved = 0
     model_errors = 0
     seconds = []
+    plans = []
     for index in range(config.num_puzzles):
         puzzle = random_puzzle(rng, config.horizon, config.max_opening_plies)
         start = time.perf_counter()
@@ -40,6 +43,7 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
             puzzle.start, puzzle.goal, config.horizon, config.trace
         )
         seconds.append(time.perf_counter() - start)
+        plans.append(plan)
         success = solves(puzzle, plan.actions)
         solved += success
         if not success and _is_model_error(puzzle, plan, planner):
@@ -66,7 +70,26 @@ def run_planning_demo(checkpoint_path: Path, config: PlanConfig) -> float:
         1000 * float(np.mean(seconds)),
         1000 * max(seconds),
     )
+    _log_search_statistics(plans, config)
     return rate
+
+
+def _log_search_statistics(plans: list[Plan], config: PlanConfig) -> None:
+    """How much of the beam held positions it already had.
+
+    Duplicates are counted on the real board, for this report only:
+    the planner itself never compares real positions.
+    """
+    slots = sum(plan.beam_slots for plan in plans)
+    duplicates = sum(plan.duplicate_slots for plan in plans)
+    logger.info(
+        "beam width %d, merge radius %g: %.1f%% of beam slots held a "
+        "position already in the beam; %.0f candidates merged per puzzle",
+        config.beam_width,
+        config.merge_radius,
+        100 * duplicates / max(slots, 1),
+        sum(plan.merged for plan in plans) / max(len(plans), 1),
+    )
 
 
 def _is_model_error(

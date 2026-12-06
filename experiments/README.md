@@ -25,6 +25,14 @@ per run for Claude Sonnet, cents for Claude Haiku.
 | `latent_control.sh` | Does an untrained model of the same shape show the same structure? | [talk checks](../developer-notes/2026-12-06-talk-checks.md) |
 | `latent_tsne.sh` | t-SNE maps: raw board, trained and untrained model | [talk checks](../developer-notes/2026-12-06-talk-checks.md) |
 
+## Searching wider (branch `search-budget`)
+
+| Script | Question | Results |
+|--------|----------|---------|
+| `search_budget.sh` | 12 moves with beams up to 65,536: what does the LLM's time buy? | search budget note (in progress) |
+| `search_budget_8.sh` | The same at 8 moves | search budget note (in progress) |
+| `search_merge.sh` | Does merging candidates imagined close together help? | search budget note (in progress) |
+
 ## Playing whole games
 
 | Script | Question | Results |

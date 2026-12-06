@@ -233,6 +233,13 @@ def _add_plan_command(commands: argparse._SubParsersAction) -> None:
         help="actions between start and goal",
     )
     plan.add_argument("--beam-width", type=int, default=PlanConfig.beam_width)
+    plan.add_argument(
+        "--merge-radius",
+        type=float,
+        default=PlanConfig.merge_radius,
+        help="keep one of several candidates imagined this close "
+        "together (0: off)",
+    )
     plan.add_argument("--puzzles", type=int, default=PlanConfig.num_puzzles)
     plan.add_argument(
         "--show",
@@ -525,6 +532,7 @@ def _plan(args: argparse.Namespace) -> None:
     plan_config = PlanConfig(
         horizon=args.horizon,
         beam_width=args.beam_width,
+        merge_radius=args.merge_radius,
         num_puzzles=args.puzzles,
         show=args.show,
         show_failures=args.show_failures,

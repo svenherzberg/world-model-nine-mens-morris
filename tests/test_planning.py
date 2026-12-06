@@ -9,7 +9,10 @@ torch = pytest.importorskip("torch")
 
 from morris_world_model.config import ModelConfig  # noqa: E402
 from morris_world_model.model import JEPAWorldModel  # noqa: E402
-from morris_world_model.planning import BeamSearchPlanner  # noqa: E402
+from morris_world_model.planning import (  # noqa: E402
+    BeamSearchPlanner,
+    keep_distinct,
+)
 from morris_world_model.puzzles import execute, random_puzzle  # noqa: E402
 
 SMALL = ModelConfig(latent_dim=8, hidden_dim=16, action_dim=4)
@@ -66,3 +69,45 @@ def test_trace_lists_the_best_candidates_per_depth() -> None:
         distances = [c.distance for c in candidates]
         assert distances == sorted(distances)
     assert planner.plan(puzzle.start, puzzle.goal, horizon=2).trace == ()
+
+
+def test_keep_distinct_skips_close_latents_across_blocks() -> None:
+    latents = torch.tensor(
+        [[0.0, 0.0], [0.01, 0.0], [1.0, 0.0], [1.0, 0.01], [2.0, 0.0]]
+    )
+    order = torch.arange(5)
+
+    kept, skipped = keep_distinct(order, latents, width=3, radius=0.1, block=2)
+
+    assert kept == [0, 2, 4]
+    assert skipped == 2
+
+
+def test_keep_distinct_stops_counting_when_the_beam_is_full() -> None:
+    latents = torch.tensor([[0.0], [0.01], [1.0], [1.01], [2.0]])
+    order = torch.tensor([4, 3, 2, 1, 0])
+
+    kept, skipped = keep_distinct(order, latents, width=2, radius=0.1)
+
+    assert kept == [4, 3]
+    assert skipped == 0
+
+
+def test_merging_keeps_plans_legal_and_counts_beam_statistics() -> None:
+    model = JEPAWorldModel(SMALL)
+    puzzle = random_puzzle(
+        np.random.default_rng(4), horizon=3, max_opening_plies=20
+    )
+    plain = BeamSearchPlanner(model, beam_width=16, device="cpu")
+    merging = BeamSearchPlanner(
+        model, beam_width=16, device="cpu", merge_radius=0.05
+    )
+
+    first = plain.plan(puzzle.start, puzzle.goal, horizon=3)
+    merged = merging.plan(puzzle.start, puzzle.goal, horizon=3)
+
+    execute(puzzle.start, merged.actions)  # raises on illegal moves
+    assert first.merged == 0
+    assert merged.merged >= 0
+    assert 0 < first.beam_slots <= 3 * 16
+    assert 0 <= first.duplicate_slots < first.beam_slots
