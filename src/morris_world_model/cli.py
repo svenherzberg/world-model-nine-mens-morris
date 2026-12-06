@@ -272,6 +272,18 @@ def _add_latent_command(commands: argparse._SubParsersAction) -> None:
     latent.add_argument(
         "--no-figure", action="store_true", help="only print the probes"
     )
+    latent.add_argument(
+        "--untrained",
+        action="store_true",
+        help="control: a randomly initialised model instead",
+    )
+    latent.add_argument(
+        "--tsne",
+        type=Path,
+        default=None,
+        help="also save t-SNE maps of the trained and an untrained model "
+        "here (needs scikit-learn)",
+    )
     latent.add_argument("--device", default=LatentConfig.device)
     latent.add_argument("--seed", type=int, default=LatentConfig.seed)
 
@@ -318,6 +330,12 @@ def _add_match_command(commands: argparse._SubParsersAction) -> None:
         type=int,
         default=0,
         help="games played in parallel, 0 = one per CPU core",
+    )
+    match.add_argument(
+        "--opening-moves",
+        type=int,
+        default=0,
+        help="random actions per side at the start, so games differ",
     )
     match.add_argument(
         "--oracle-latents",
@@ -518,10 +536,12 @@ def _plan(args: argparse.Namespace) -> None:
 
 
 def _latent(args: argparse.Namespace) -> None:
-    args.checkpoint = _own_or_pretrained(
-        args.checkpoint, DEFAULT_CHECKPOINT_PATH
-    )
-    _require_file(args.checkpoint, "trained model", "train")
+    checkpoint = None
+    if not args.untrained:
+        checkpoint = _own_or_pretrained(
+            args.checkpoint, DEFAULT_CHECKPOINT_PATH
+        )
+        _require_file(checkpoint, "trained model", "train")
 
     from .latent import run_latent_analysis
 
@@ -530,8 +550,15 @@ def _latent(args: argparse.Namespace) -> None:
         seed=args.seed,
         figure=None if args.no_figure else args.figure,
         device=args.device,
+        untrained=args.untrained,
     )
-    run_latent_analysis(args.checkpoint, latent_config)
+    run_latent_analysis(checkpoint, latent_config)
+    if args.tsne is not None:
+        if checkpoint is None:
+            raise SystemExit("--tsne compares with the trained model")
+        from .latent import run_tsne_comparison
+
+        run_tsne_comparison(checkpoint, latent_config, args.tsne)
 
 
 def _llm(args: argparse.Namespace) -> None:
@@ -575,7 +602,13 @@ def _match(args: argparse.Namespace) -> None:
     make_opponent: PlayerFactory = partial(random_player, args.seed)
     if args.opponent == "alphabeta":
         make_opponent = partial(alphabeta_player, args.depth, args.seed)
-    run_match(make_model, make_opponent, args.games, args.processes)
+    run_match(
+        make_model,
+        make_opponent,
+        args.games,
+        args.processes,
+        args.opening_moves,
+    )
 
 
 def _play(args: argparse.Namespace) -> None:

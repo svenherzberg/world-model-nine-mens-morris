@@ -1,5 +1,10 @@
 # How strong can the player get? (branch `stronger-player`)
 
+> **Later (6 December):** with random openings the comparison changes:
+> 62% against 40% on average, and the depth-3 weakness was mostly a
+> few repeated games. See
+> [Checks before the talk](2026-12-06-talk-checks.md#2-varied-openings-the-depth-3-weakness-was-mostly-a-few-repeated-games).
+
 **Task (Sven):** make the player as strong as possible, on a branch of
 its own, creatively. The limits of the talk stay: no rules inside the
 model, no imitation of the engine's evaluation, moves are chosen by
@@ -20,7 +25,8 @@ The model can go wrong in two places: the world model imagines a
 position wrongly, or the critic judges it wrongly. A diagnostic player
 (`diagnostics.py`, `match --oracle-latents`) searches the same way but
 hands the critic the *real* positions, read from the referee; it is a
-measuring device, not a player. Run `47525362807`:
+measuring device, not a player. `experiments/diagnose.sh`, run
+`47525362807`:
 
 | Player                    | Lookahead | Points | Move time Ø / max |
 |---------------------------|----------:|-------:|------------------:|
@@ -48,7 +54,8 @@ hopeful position and the model finishes instead of dawdling.
 
 ## 3. Critic variants: no gain
 
-Run `47526125991`, all on the shipped world model:
+`experiments/critic_variants.sh`, run `47526125991`, all on the
+shipped world model:
 
 | Critic                                  | Points |
 |-----------------------------------------|-------:|
@@ -66,8 +73,9 @@ Draws as 1/2 stay, because they match the search's value of a draw.
 
 ## 4. World model trained on teacher games too: the first real gain
 
-So far the world model had only seen random games. Run `47527092243`,
-random + teacher games, critic with draws and imagined positions:
+So far the world model had only seen random games.
+`experiments/world_variants.sh`, run `47527092243`, random + teacher
+games, critic with draws and imagined positions:
 
 | World model                  | Points | Goal puzzles (horizon 3) |
 |------------------------------|-------:|-------------------------:|
@@ -200,6 +208,11 @@ What did not: critic variants, deeper or odd lookahead, sparring.
 The limits held throughout: no rules in the model, no engine
 evaluation copied, moves chosen by planning, 0.03-0.07 s per move on
 average (single moves up to about 2 s where a side may fly).
+
+**Update, 6 December:** with two random opening moves per side, the
+branch player scores 82%, 54% and 50% against depth 1, 2 and 3 (first
+player: 49%, 26%, 44%); the depth-3 games above held only 39 distinct
+games ([talk checks](2026-12-06-talk-checks.md)).
 
 ## Next steps, on a local machine
 

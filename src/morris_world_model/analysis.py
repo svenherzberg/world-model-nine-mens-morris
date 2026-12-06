@@ -121,6 +121,17 @@ def pca_2d(vectors: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return centered @ components[:2].T, share
 
 
+def tsne_2d(vectors: np.ndarray, seed: int) -> np.ndarray:
+    """2D t-SNE map (needs scikit-learn). Unlike PCA it keeps local
+    neighbourhoods, not distances: clusters can be read, the space
+    between them cannot."""
+    from sklearn.manifold import TSNE
+
+    return TSNE(
+        n_components=2, init="pca", perplexity=30, random_state=seed
+    ).fit_transform(vectors)
+
+
 @dataclass(frozen=True)
 class ProbeResults:
     phase_accuracy: float

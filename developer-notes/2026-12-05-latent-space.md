@@ -1,5 +1,10 @@
 # What the latent space knows, and why PCA does not show it
 
+> **Later (6 December):** an untrained model of the same shape keeps
+> much less (control), and t-SNE does show the structure: the trained
+> model arranges its space by material. See
+> [Checks before the talk](2026-12-06-talk-checks.md#1-the-latent-space-learned-but-not-more-than-the-board-shows).
+
 **Context:** the talk promises a look at "what the latent space looks
 like for winning versus losing positions". `python -m
 morris_world_model latent` (`cf404b4`, `e82cfb1`) encodes 5,000

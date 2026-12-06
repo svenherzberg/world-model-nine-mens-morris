@@ -55,3 +55,15 @@ def test_parallel_matches_play_the_same_games() -> None:
     together = run_match(PLAYER, OPPONENT, 6, processes=2)
     assert together.game_lengths == alone.game_lengths
     assert together.total == alone.total
+
+
+def test_matches_count_distinct_games() -> None:
+    from morris_world_model.players import alphabeta_player
+
+    engine = partial(alphabeta_player, 1, 0)
+    same = run_match(engine, engine, 4)
+    varied = run_match(engine, engine, 4, opening_moves=2)
+    assert 1 <= same.distinct_games <= 4
+    assert varied.distinct_games == 4  # four different openings
+    again = run_match(engine, engine, 4, opening_moves=2)
+    assert again.game_keys == varied.game_keys  # game n: same opening
