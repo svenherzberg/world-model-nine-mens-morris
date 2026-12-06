@@ -1,7 +1,8 @@
-# Checks before the talk: latent space, a small LLM, varied openings
+# Checks before the talk: latent space, varied openings, a small LLM, 12 moves
 
-**Context:** three claims the talk makes rested on less than they
-should. Each got one experiment on branch `talk-checks`.
+**Context:** some claims the talk makes rested on less than they
+should. Each got an experiment on branch `talk-checks`; the scripts
+are listed in [experiments/README.md](../experiments/README.md).
 
 ## 1. The latent space: learned, but not more than the board shows
 

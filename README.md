@@ -44,6 +44,8 @@ bash experiments/candidate.sh   # any script in experiments/
 ```
 
 Generated games stay in `data/` and are reused by later runs.
+[experiments/README.md](experiments/README.md) lists every script, the
+question it answers and the note with its results.
 
 ### Train your own
 
@@ -181,6 +183,15 @@ has no tools and cannot try moves out. Its answer is checked with the
 rules engine: parsed, every action legal, goal reached. All answers are
 saved to `results/llm_answers.jsonl`.
 
+On the same 50 puzzles per length, Claude Sonnet 5.5 solves 98%, 92%
+and 96% with 4, 8 and 12 moves, in 7 to 41 seconds per puzzle. The
+world model solves 96%, 84% and 52% (widest beam measured) in 10 ms
+to 0.7 s, Claude Haiku 5.5 98%, 84% and 76%. The LLM is the better
+planner here, the world model the 50 to 850 times faster and cheaper
+one. Details:
+[LLM baseline](developer-notes/2026-12-05-llm-baseline-results.md),
+[checks before the talk](developer-notes/2026-12-06-talk-checks.md).
+
 ## Play in the browser
 
 ```bash
@@ -239,6 +250,17 @@ latent space knows. Linear probes try to read the game phase, the
 material balance and the eventual winner off the latents, compared
 with the same probes on the raw input. The figure shows a 2D PCA
 projection of the latents, coloured by these three properties.
+
+`--untrained` runs the same probes on a randomly initialised model of
+the same shape, as a control. `--tsne PATH` (needs scikit-learn) adds
+t-SNE maps of the raw board, the trained and the untrained model:
+
+![t-SNE maps of the latent space](docs/figures/latent_tsne.png)
+
+The trained model keeps the same information as the board, but
+arranges its space by material: positions are close when the same side
+is ahead. Raw board and untrained model show no such order
+([notes](developer-notes/2026-12-06-talk-checks.md)).
 
 ## Project structure
 
@@ -325,6 +347,10 @@ results, is collected in [`developer-notes/`](developer-notes/).
 - [x] LLM baseline: the LLM solves the puzzles too, up to 12 moves; the
       world model is 50-850 times faster
       ([notes](developer-notes/2026-12-05-llm-baseline-results.md))
+- [x] Checks before the talk: latent space against an untrained
+      control and as t-SNE maps; with random openings the stronger
+      player scores 62% on average, the first one 40%; Claude Haiku
+      and 12-move puzzles ([notes](developer-notes/2026-12-06-talk-checks.md))
 - [ ] Notebook that runs in Google Colab
 
 ## License
