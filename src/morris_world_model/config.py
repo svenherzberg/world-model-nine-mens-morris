@@ -116,6 +116,9 @@ class LatentConfig:
     seed: int = 1  # training data uses seed 0
     figure: Path | None = DEFAULT_FIGURE_PATH  # None: no figure
     device: str = "auto"
+    # Control: probe a randomly initialised model instead of the trained
+    # one. What it shows too was not learned.
+    untrained: bool = False
 
 
 @dataclass(frozen=True)

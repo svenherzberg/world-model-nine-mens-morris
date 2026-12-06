@@ -272,6 +272,11 @@ def _add_latent_command(commands: argparse._SubParsersAction) -> None:
     latent.add_argument(
         "--no-figure", action="store_true", help="only print the probes"
     )
+    latent.add_argument(
+        "--untrained",
+        action="store_true",
+        help="control: a randomly initialised model instead",
+    )
     latent.add_argument("--device", default=LatentConfig.device)
     latent.add_argument("--seed", type=int, default=LatentConfig.seed)
 
@@ -518,10 +523,12 @@ def _plan(args: argparse.Namespace) -> None:
 
 
 def _latent(args: argparse.Namespace) -> None:
-    args.checkpoint = _own_or_pretrained(
-        args.checkpoint, DEFAULT_CHECKPOINT_PATH
-    )
-    _require_file(args.checkpoint, "trained model", "train")
+    checkpoint = None
+    if not args.untrained:
+        checkpoint = _own_or_pretrained(
+            args.checkpoint, DEFAULT_CHECKPOINT_PATH
+        )
+        _require_file(checkpoint, "trained model", "train")
 
     from .latent import run_latent_analysis
 
@@ -530,8 +537,9 @@ def _latent(args: argparse.Namespace) -> None:
         seed=args.seed,
         figure=None if args.no_figure else args.figure,
         device=args.device,
+        untrained=args.untrained,
     )
-    run_latent_analysis(args.checkpoint, latent_config)
+    run_latent_analysis(checkpoint, latent_config)
 
 
 def _llm(args: argparse.Namespace) -> None:

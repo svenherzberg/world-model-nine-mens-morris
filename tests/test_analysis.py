@@ -93,3 +93,18 @@ def test_outcome_direction_separates_unseen_winners() -> None:
     black = direction.scores[direction.outcomes == Outcome.BLACK_WINS]
     assert len(white) > 0 and len(black) > 0
     assert white.mean() > black.mean()
+
+
+def test_latent_report_on_an_untrained_model(caplog) -> None:
+    pytest.importorskip("torch")
+    import logging
+
+    from morris_world_model.config import LatentConfig
+    from morris_world_model.latent import run_latent_analysis
+
+    config = LatentConfig(
+        num_games=6, max_positions=200, figure=None, untrained=True
+    )
+    with caplog.at_level(logging.INFO):
+        run_latent_analysis(None, config)
+    assert "latents of an untrained model" in caplog.text

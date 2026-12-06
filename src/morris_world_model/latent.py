@@ -1,4 +1,10 @@
-"""Latent-space report: probes, PCA and a figure for a trained model."""
+"""Latent-space report: probes, PCA and a figure for a trained model.
+
+Two baselines keep the report honest: the raw state features (what a
+linear probe reads off the input itself), and, with
+``LatentConfig.untrained``, a randomly initialised model of the same
+shape (what random features give without any learning).
+"""
 
 from __future__ import annotations
 
@@ -15,16 +21,26 @@ from .analysis import (
     pca_2d,
     probe,
 )
-from .config import LatentConfig
+from .config import LatentConfig, ModelConfig
 from .device import resolve_device
-from .model import load_checkpoint
+from .model import JEPAWorldModel, load_checkpoint
 
 logger = logging.getLogger(__name__)
 
 
-def run_latent_analysis(checkpoint_path: Path, config: LatentConfig) -> None:
+def run_latent_analysis(
+    checkpoint_path: Path | None, config: LatentConfig
+) -> None:
     device = resolve_device(config.device)
-    model = load_checkpoint(checkpoint_path, device)
+    if config.untrained:
+        torch.manual_seed(config.seed)
+        model = JEPAWorldModel(ModelConfig()).to(device).eval()
+        name = "latents of an untrained model"
+    elif checkpoint_path is None:
+        raise ValueError("a trained model needs a checkpoint")
+    else:
+        model = load_checkpoint(checkpoint_path, device)
+        name = "latents"
     positions = collect_positions(
         config.num_games, config.max_plies, config.max_positions, config.seed
     )
@@ -42,7 +58,7 @@ def run_latent_analysis(checkpoint_path: Path, config: LatentConfig) -> None:
     # The raw features are the baseline: what can a linear probe read
     # off the input itself, before any learning?
     _log_probes("raw state features", probe(positions.features, positions))
-    _log_probes("latents", probe(latents, positions))
+    _log_probes(name, probe(latents, positions))
 
     points, share = pca_2d(latents)
     logger.info(
