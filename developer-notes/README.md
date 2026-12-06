@@ -60,6 +60,7 @@ Open questions
 | 2026-12-05 | [LLM baseline: the LLM solves the puzzles too](2026-12-05-llm-baseline-results.md) |
 | 2026-12-06 | [Checks before the talk: latent space, varied openings, a small LLM, 12 moves](2026-12-06-talk-checks.md) |
 | 2026-12-06 | [The LLM's time for the world model: search was the limit, now the model is](2026-12-06-search-budget.md) |
+| 2026-12-06 | [H-JEPA, first try: two levels do not help yet](2026-12-06-h-jepa-first-try.md) |
 
 ## Learning stories
 
