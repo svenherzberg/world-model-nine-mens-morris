@@ -6,6 +6,9 @@ Morris changes after a move, without ever being told the rules, uses
 that model to plan its way to a goal position, and plays against you
 in the browser.
 
+**Try it:** [play against the model in your browser](https://svenherzberg.github.io/world-model-nine-mens-morris/),
+nothing to install.
+
 Companion code for a talk submitted to PyCon DE 2027.
 
 ## Quickstart
@@ -25,7 +28,8 @@ python -m morris_world_model play
 
 `build-site` turns the game into a static site: the model runs in the
 visitor's browser with Python compiled to WebAssembly (Pyodide) and
-numpy, no server needed. GitHub Pages publishes it from `main`.
+numpy, no server needed. GitHub Pages publishes it from `main`:
+<https://svenherzberg.github.io/world-model-nine-mens-morris/>.
 
 ```bash
 python -m morris_world_model build-site --out site
