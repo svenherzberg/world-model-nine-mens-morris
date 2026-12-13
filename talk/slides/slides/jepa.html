@@ -22,5 +22,5 @@
 <p class="arrow-label" style="left:590px; top:280px; width:260px; text-align:left">slowly follows the encoder (EMA)</p>
 <p class="arrow-label" style="left:1300px; top:280px; width:200px; text-align:right; color:#8A5A00; font-weight:600">loss: squared distance</p>
 </div>
-<aside>The model in one picture. The encoder turns the current position into a latent vector. The predictor takes that latent and a move and imagines the latent after the move. The target is the latent of the real next position, made by a target encoder. The target encoder gets no gradients: it is a slowly moving average of the encoder. That is what keeps the latents from collapsing to one point without a decoder. The loss is the squared distance between imagined and real latent. That is all: about 700 lines of PyTorch at the core.</aside>
+<aside>The model in one picture. The encoder turns the current position into a latent vector. The predictor takes that latent and a move and imagines the latent after the move. The target is the latent of the real next position, made by a target encoder. The target encoder gets no gradients: it is a slowly moving average of the encoder. That is what keeps the latents from collapsing to one point without a decoder. The loss is the squared distance between imagined and real latent. That is all: under 800 lines of PyTorch at the core.</aside>
 </section>
