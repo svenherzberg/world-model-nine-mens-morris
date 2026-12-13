@@ -7,9 +7,10 @@ internal version of the talk.
 The deck lives as a Claude Slides artifact:
 <https://claude.ai/artifact/88H8kddZF4855AXyqSPnVD>. Edit and present
 it there; Share › Export downloads it as PowerPoint or PDF.
-`slides/` here is a copy of its source, version of 6 December 2026, so
-that the deck's history sits next to the code and the notes it draws
-on.
+`slides/` here is a copy of its source, version of 13 December 2026,
+so that the deck's history sits next to the code and the notes it
+draws on. [`slides.pdf`](slides.pdf) is the PDF export of the same
+version, to read or share without opening the deck.
 
 ## What is in `slides/`
 
